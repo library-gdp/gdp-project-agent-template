@@ -1,6 +1,6 @@
 ---
 name: project-documentation
-description: 프로젝트의 현재 형상을 기준으로 프로젝트 문서(PRD, Requirements, ADR, System/Application/Data Architecture, Tech stacks, Wireframe, Storyboard)를 새로 작성할지, 최신화할지, Deprecation할지 판단하고 그 작업을 트리거한다. Use when a design decision is finalized; when scope, requirements, tech stack, architecture, data model, or screens change; when a new project is initialized; before closing a milestone or PR that changed any of those; or when the user asks to write, review, refresh, sync, or clean up project documentation ("문서화", "문서 최신화", "문서 점검", "are the docs up to date"). 정보가 부족한 문서는 억지로 작성하지 않고 "작성 불가"로 보고한다.
+description: 프로젝트의 현재 형상을 기준으로 프로젝트 문서(PRD, Requirements, ADR, System/Application/Data Architecture, Tech stacks, Wireframe, Storyboard)를 새로 작성할지, 최신화할지, Deprecation할지 판단하고 그 작업을 트리거한다. Use when a design decision is finalized; when scope, requirements, tech stack, architecture, data model, or screens change; when a new project is initialized; before closing a milestone that changed any of those; or when the user asks to write, review, refresh, sync, or clean up project documentation ("문서화", "문서 최신화", "문서 점검", "are the docs up to date"). 정보가 부족한 문서는 억지로 작성하지 않고 "작성 불가"로 보고한다.
 ---
 
 # 프로젝트 문서화 Rule
@@ -11,7 +11,7 @@ description: 프로젝트의 현재 형상을 기준으로 프로젝트 문서(P
 
 이 스킬이 하는 일:
 
-- 대상 문서 9종의 상태를 점검한다.
+- 대상 문서의 상태를 점검한다.
 - 각 문서에 대해 `CREATE` / `UPDATE` / `DEPRECATE` / `NO_CHANGE` / `NOT_READY` / `NOT_APPLICABLE` 중 하나를 판정한다.
 - 판정 결과를 보고하고, 조치가 필요한 문서의 작성·수정 작업을 시작한다.
 
@@ -21,21 +21,9 @@ description: 프로젝트의 현재 형상을 기준으로 프로젝트 문서(P
 - **각 문서의 작성 방법·양식·템플릿을 정의하지 않는다.** 프로젝트에 양식이나 별도 스킬이 있으면 그것을 따르고, 없으면 사용자에게 확인한다.
 - 문서 리뷰 승인, 버전 관리 정책, 배포 절차를 정의하지 않는다.
 
-## 대상 문서 9종
+## 대상 문서
 
-| 문서 | 답하는 질문 |
-|---|---|
-| PRD | 무엇을, 누구를 위해, 왜 만드는가 |
-| Requirements | 무엇을 충족해야 완료인가 (기능/비기능/수용 기준) |
-| ADR | 어떤 결정을, 왜, 어떤 대안을 제치고 내렸는가 |
-| System Architecture | 시스템 경계·구성요소·외부 연동·런타임 토폴로지는 어떤가 |
-| Application Architecture | 애플리케이션 내부 레이어·모듈·의존성 규칙은 어떤가 |
-| Data Architecture | 데이터가 어디에 어떤 모양으로 있고 어떻게 흐르는가 |
-| Tech stacks | 어떤 기술을 어떤 버전으로 쓰는가 |
-| Wireframe | 각 화면은 무엇으로 구성되는가 |
-| Storyboard | 사용자가 어떤 순서로 화면·단계를 지나가는가 |
-
-각 문서의 **최소 입력 조건**, **변경 신호**, **Deprecation 조건**은 `references/document-types.md`에 정의되어 있다. 판정 전에 그 파일을 읽는다.
+대상 문서의 **종류**, **최소 입력 조건**, **변경 신호**, **Deprecation 조건**은 `references/document-types.md`에 정의되어 있다. 판정 전에 그 파일을 읽는다.
 
 ## 핵심 Rule
 
@@ -58,18 +46,11 @@ description: 프로젝트의 현재 형상을 기준으로 프로젝트 문서(P
 
 `NOT_APPLICABLE`은 이유를 한 줄로 남기고 다음 점검에서 다시 묻지 않는다. 프로젝트 성격이 바뀌면 재판정한다.
 
-### Rule 3. ADR은 수정하지 않는다
-
-ADR은 결정 시점의 기록이다. 결정이 바뀌면 기존 ADR을 고치지 말고:
-
-1. 새 ADR을 작성하고,
-2. 기존 ADR에 `Superseded by <새 ADR>` 표시만 추가한다.
-
-### Rule 4. 현재 형상과 충돌하는 문서는 방치하지 않는다
+### Rule 3. 현재 형상과 충돌하는 문서는 방치하지 않는다
 
 문서가 현재 형상과 어긋나면 `UPDATE` 또는 `DEPRECATE`로 판정한다. 틀린 문서를 그대로 두는 것은 문서가 없는 것보다 나쁘다. 어느 쪽이 맞는지 판단할 수 없으면(문서가 의도이고 코드가 미구현인지, 코드가 최신이고 문서가 낡았는지) 사용자에게 묻는다.
 
-### Rule 5. 판정 근거는 현재 형상에서 가져온다
+### Rule 4. 판정 근거는 현재 형상에서 가져온다
 
 모든 판정에는 근거가 있어야 한다: 확정된 결정, 실제 코드·설정, 사용자가 명시한 합의 내용. "있으면 좋을 것 같아서"는 근거가 아니다.
 
@@ -77,7 +58,9 @@ ADR은 결정 시점의 기록이다. 결정이 바뀌면 기존 ADR을 고치�
 
 ### 1단계. 기존 문서 인벤토리
 
-현재 작업 공간에서 9종 문서에 해당하는 기존 문서를 찾는다. 파일명·제목·내용으로 식별한다. 저장 위치는 이 스킬이 정하지 않으므로, 문서가 저장되는 외부 공간(위키, Notion 등)을 쓰는 프로젝트라면 사용자에게 확인한다.
+대상 문서에 해당하는 기존 문서를 찾는다. 파일명·제목·내용으로 식별한다. 문서가 저장되는 공간 (이 프로젝트 혹은 외부 공간 - Wiki, Notion 등)은 이 스킬이 정하지 않고 따로 정의된, 프로젝트 Rule에 따른다.
+
+`runs/` 아래의 SDD 작업 기록(`sdd-workflow`)은 작업 시점의 기록이라 대상 문서가 아니다. 파일 이름이 대상 문서와 비슷하더라도(`DATA_ARCHITECTURE.md`, `ACCEPTANCE_CRITERIA.md` 등) 인벤토리에서 제외하고 수정하지 않는다.
 
 ### 2단계. 변경 신호 수집
 
@@ -99,7 +82,7 @@ ADR은 결정 시점의 기록이다. 결정이 바뀌면 기존 ADR을 고치�
 
 ### 3단계. 문서별 판정
 
-9종 각각에 대해 순서대로 판단한다:
+각각에 대해 순서대로 판단한다:
 
 1. 이 프로젝트에 해당하는 문서인가? → 아니면 `NOT_APPLICABLE` (이유 기록)
 2. `references/document-types.md`의 최소 입력 조건을 충족하는가? → 아니면 `NOT_READY` (부족한 정보 목록 기록)
@@ -136,4 +119,4 @@ ADR은 결정 시점의 기록이다. 결정이 바뀌면 기존 ADR을 고치�
 - 설계 결정이 확정된 직후
 - 기술 스택, 아키텍처, 스키마, 화면, 요구사항을 바꾸는 작업을 완료한 직후
 - 새 프로젝트를 초기화할 때
-- 마일스톤이나 PR을 닫기 전
+- 마일스톤을 닫기 전
