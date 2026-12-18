@@ -7,7 +7,9 @@
 # After editing, regenerate the agent permission files and commit the result:
 #   script/generate-guardrails.sh
 dev
+develop
 qa
+stg
 prod
 main
 release

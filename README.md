@@ -212,8 +212,10 @@ local scope(`~/.claude.json`, 개인·현재 프로젝트)와 user scope(`~/.cla
 
 에이전트가 다음을 하지 못하도록 각 에이전트의 **tool permission deny rule**로 막는다.
 
-1. 보호 브랜치에 직접 push — 기본값 `dev`, `qa`, `prod`, `main`, `release`
+1. 보호 브랜치에 직접 push — 기본값 `dev`, `develop`, `qa`, `stg`, `prod`, `main`, `release`
 2. PR merge
+3. amend commit / force push (Claude Code만)
+4. setting 파일 수정 (Claude Code만)
 
 deny rule은 모델의 판단과 무관하게 harness가 명령을 실행하기 전에 패턴으로 차단하므로
 결정론적이다. Claude Code에서는 `bypassPermissions`·`auto` 모드에서도 적용된다.
@@ -259,6 +261,29 @@ permission rule은 에이전트가 쓴 **명령 문자열**을 매칭하므로 �
 실제 보호는 원격 저장소의 branch protection / ruleset(직접 push 금지, PR 필수)으로 보장하고,
 이 guardrail은 에이전트가 그 이전에 멈추도록 하는 1차 방어선으로 쓴다.
 
+### Claude Code guard 훅 (`.agent/hooks/*.mjs`)
+
+Claude Code에서는 deny rule에 더해 `PreToolUse` 훅이 명령을 파싱해 최종 판정한다. 생성되는
+`claude-settings.json`에 deny rule과 함께 훅 등록이 들어간다. 훅은 관심사별로 나뉜다.
+
+- `branch-guard.mjs`: 보호 브랜치 push, PR merge, amend commit / force push.
+  보호 브랜치 목록은 `.agent/guardrails/protected-branches`에서 읽는다(`*` glob 포함).
+  refspec의 destination과, refspec이 없을 때 현재 브랜치·upstream으로 판정하므로
+  `git -C . push origin HEAD:main`, 따옴표로 감싼 브랜치 이름 같은 변형도 막는다.
+  `gh -R owner/repo pr merge`, merge용 `gh alias`, GraphQL `mergeBranch`도 막는다.
+- `setting-file-guard.mjs`: setting 파일 수정. 대상은 `.claude/settings*.json`,
+  `~/.claude/settings*.json`, `.agent/guardrails/**`, `.agent/hooks/**`,
+  `script/generate-guardrails.sh`다. Edit/Write 도구와 Bash 모두 막는다.
+  읽기(`cat`, `jq`, `find`, `node --check`, `cd`, `for` 루프, `git diff`/`log`/`add`/`commit` 등)는
+  모두 허용한다. 명령의 한 부분에서 setting 파일을 가리킨 뒤 다른 부분이 이름 없이 건드릴 수
+  있는 형태(`cd`, `for`, `$(...)`, `xargs`, 변수 대입)는 명령 전체가 읽기여야 통과한다.
+  생성 스크립트 실행도 setting 파일을 다시 쓰므로 막는다.
+- `lib/common.mjs`: 두 훅이 공유하는 입력 파싱·명령 토큰화 유틸리티.
+
+훅은 Node.js(`node`)로 실행되며 npm 의존성이 없다. `node`가 없으면 에러 없이
+경고(`[guard] Node.js를 찾을 수 없어 guard 훅을 건너뜁니다...`)만 표시하고 deny rule만 적용된다.
+에이전트는 이 규칙 자체를 바꿀 수 없으므로, 보호 브랜치·훅 변경과 생성 스크립트 실행은 사람이 한다.
+
 ### 에이전트별 주의
 
 - **Claude Code** — `.claude/settings.json`은 생성 파일로 가는 링크다. 개인 permission은
@@ -291,6 +316,10 @@ AGENTS.md                                 # 모든 에이전트 공통 진입점
     claude-settings.json                  # 생성됨: Claude Code permission
     opencode.json                         # 생성됨: opencode permission
     codex.rules                           # 생성됨: Codex execpolicy rule
+  hooks/
+    branch-guard.mjs                      # Claude Code 훅: 보호 브랜치·PR merge·amend/force push
+    setting-file-guard.mjs                # Claude Code 훅: setting 파일 수정 차단
+    lib/common.mjs                        # guard 훅 공용 유틸리티
 script/
   setup-agent-links.sh                    # Linux / macOS
   setup-agent-links.ps1                   # Windows PowerShell
