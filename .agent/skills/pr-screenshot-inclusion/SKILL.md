@@ -1,6 +1,16 @@
 ---
 name: pr-screenshot-inclusion
-description: 작업 브랜치 push와 PR 생성에 이어 UI 변경을 실제 브라우저에서 검증한다. PR 전체 시나리오 결과와 스크린샷을 GitHub Comment Review로 게시한다.
+description: >-
+  리뷰어가 애플리케이션을 직접 실행하지 않고도 GitHub PR의 스크린샷으로
+  화면이 어떻게 바뀌었는지 눈으로 확인하고 판단할 수 있게 한다.
+  새 PR을 열거나 기존 PR에 push한 직후 프로젝트에 지정된 UI 경로의 변경을 확인한다.
+  새 PR은 base와 HEAD 사이의 PR diff를, 기존 PR은 push 직전 원격 HEAD와 현재 HEAD 사이의 diff를 비교한다.
+  UI 변경을 포함한 커밋·PR에만 사용한다.
+  PR 전체 diff에서 시나리오를 도출하고, 합성 데이터로 앱을 실행한다(run).
+  실제 브라우저에서 조작하고 검증한다(interact, verify).
+  콘솔·네트워크 오류를 점검하고, 스크린샷을 캡처·검토한다(capture, inspect).
+  검증 SHA, 결과, 스크린샷을 GitHub Comment Review에 게시하고(publish),
+  이전 자동화 리뷰를 접고(collapse), 실행 자원을 정리한다(clean up).
 ---
 
 # PR 브라우저 검증
