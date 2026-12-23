@@ -296,7 +296,7 @@ Claude Code에서는 deny rule에 더해 `PreToolUse` 훅이 명령을 파싱해
   `codex execpolicy check --rules .codex/rules/guardrails.rules git push origin main`
   → `"decision": "forbidden"`.
 
-## PR 브라우저 검증 설정
+## PR UI 검증 설정
 
 UI가 있는 저장소는 [`.agent/pr-ui-review.json`](.agent/pr-ui-review.json)을 채우고
 `enabled`를 `true`로 바꾼다. 템플릿 자체는 실행할 앱이 없어 `false`로 설정되어 있다.
@@ -307,11 +307,17 @@ UI가 있는 저장소는 [`.agent/pr-ui-review.json`](.agent/pr-ui-review.json)
 |---|---|
 | `paths` | Git pathspec 배열. 예를 들어 `":(top,glob)web/**"`, `":(top,glob)server/views/**"`, `":(top,glob)server/routes/**"`를 지정한다. UI 코드, 스타일, 화면을 제공하는 서버 코드와 렌더링에 영향을 주는 공용 자원을 포함한다. |
 | `app.start`, `app.stop` | 검증 전용 앱 실행 및 종료 명령. 종료는 이번 실행의 프로세스와 서비스에만 적용한다. |
-| `app.url`, `app.ready`, `app.isolation` | 접속 URL, 준비 확인 명령, 포트·데이터 저장소·외부 의존성 격리 방법. |
+| `app.url`, `app.ready`, `app.isolation` | 웹 접속 URL 또는 모바일 앱의 진입 경로, 준비 확인 명령, 포트·데이터 저장소·외부 의존성 격리 방법. |
 | `syntheticData.setup`, `syntheticData.cleanup`, `syntheticData.fixtures` | 합성 데이터 준비·정리 명령과 각 시나리오에서 사용할 합성 계정, 역할, 레코드 및 초기 상태. |
 | `browser.tool`, `browser.setup` | Playwright MCP 등 실제 브라우저 도구와 설치·실행 방법. 필요한 브라우저나 뷰포트도 명시한다. |
+| `mobile.android`, `mobile.ios` | 모바일 앱이 지원하는 환경마다 `tool`에 조작·검증 도구, `setup`에 기동·빌드 설치 절차, `device`에 검증용 모델과 OS 버전을 적는다. |
 | `regressionScenarios` | 프로젝트 주요 화면과 흐름의 시나리오 배열. 예를 들어 `{"id":"home-list","screen":"/items","steps":["합성 계정으로 로그인","목록에서 검색"],"expected":"합성 레코드가 표시된다"}`를 적는다. |
 | `images.publish`, `images.accessCheck` | 이미지 게시 명령 또는 절차, 보관 위치와 보관 기간, PR 리뷰어의 표시 확인과 접근 범위 확인 방법. |
+
+캡처는 대상 환경의 지침을 따른다. 모바일 웹의 브라우저 검증은 웹 지침에 포함된다.
+[웹](.agent/skills/pr-screenshot-inclusion/references/capture-web.md) ·
+[Android](.agent/skills/pr-screenshot-inclusion/references/capture-android.md) ·
+[iOS](.agent/skills/pr-screenshot-inclusion/references/capture-ios.md)
 
 게시에는 동일 PR 저장소의 GitHub 첨부 기능을 사용할 수 있다. 예를 들어 로그인한 GitHub 웹
 세션에서 PR의 편집기에 검토한 이미지를 첨부하고, 업로드 시 생성된 Markdown 이미지 URL을
@@ -336,7 +342,7 @@ AGENTS.md                                 # 모든 에이전트 공통 진입점
     scripts/timeline.mjs                  # 단계별 수행 시간·토큰 사용량 기록/집계
   skills/sdd-<stage>/SKILL.md             # SDD 단계 스킬 8종 (explore ~ report)
   skills/conventional-commit/SKILL.md     # Conventional Commits 커밋 (sdd-report가 호출)
-  skills/pr-screenshot-inclusion/         # 실제 브라우저 검증 및 GitHub 리뷰 게시
+  skills/pr-screenshot-inclusion/         # 환경별 UI 캡처 및 GitHub 리뷰 게시
   pr-ui-review.json                       # 프로젝트별 UI 검증 설정
   commands/doc-sync.md                    # /doc-sync
   mcp.json                                # MCP 설정 정본 (빈 상태로 포함)

@@ -112,8 +112,8 @@ function supersede(repo, pr, base, head, id) {
   const updated = [];
   for (const review of reviews.filter(review => review.id < latest.id)) {
     const body = marker + `<!-- pr-ui-review:superseded-by:${latest.id} -->\n` +
-      `[최신 브라우저 검증 리뷰](${latest.html_url})\n\n` +
-      "<details>\n<summary>이전 브라우저 검증 결과</summary>\n\n" +
+      `[최신 UI 검증 리뷰](${latest.html_url})\n\n` +
+      "<details>\n<summary>이전 UI 검증 결과</summary>\n\n" +
       originalBody(review) + detailsEnd;
     if (body === review.body.trimEnd()) continue;
     assertCurrent(pull, base, head);
