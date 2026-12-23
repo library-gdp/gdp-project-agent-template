@@ -296,6 +296,33 @@ Claude Code에서는 deny rule에 더해 `PreToolUse` 훅이 명령을 파싱해
   `codex execpolicy check --rules .codex/rules/guardrails.rules git push origin main`
   → `"decision": "forbidden"`.
 
+## PR 브라우저 검증 설정
+
+UI가 있는 저장소는 [`.agent/pr-ui-review.json`](.agent/pr-ui-review.json)을 채우고
+`enabled`를 `true`로 바꾼다. 템플릿 자체는 실행할 앱이 없어 `false`로 설정되어 있다.
+코딩 에이전트는 [공통 실행 절차](.agent/skills/pr-ui-review/SKILL.md)를 사용한다. 비교 및 리뷰
+게시 도구에는 Git, Node.js, GitHub CLI와 PR 리뷰 작성·편집 권한이 있는 GitHub 계정이 필요하다.
+
+| 설정 | 프로젝트에서 채울 내용 |
+|---|---|
+| `paths` | Git pathspec 배열. 예를 들어 `":(top,glob)web/**"`, `":(top,glob)server/views/**"`, `":(top,glob)server/routes/**"`를 지정한다. UI 코드, 스타일, 화면을 제공하는 서버 코드와 렌더링에 영향을 주는 공용 자원을 포함한다. |
+| `app.start`, `app.stop` | 검증 전용 앱 실행 및 종료 명령. 종료는 이번 실행의 프로세스와 서비스에만 적용한다. |
+| `app.url`, `app.ready`, `app.isolation` | 접속 URL, 준비 확인 명령, 포트·데이터 저장소·외부 의존성 격리 방법. |
+| `syntheticData.setup`, `syntheticData.cleanup`, `syntheticData.fixtures` | 합성 데이터 준비·정리 명령과 각 시나리오에서 사용할 합성 계정, 역할, 레코드 및 초기 상태. |
+| `browser.tool`, `browser.setup` | Playwright MCP 등 실제 브라우저 도구와 설치·실행 방법. 필요한 브라우저나 뷰포트도 명시한다. |
+| `regressionScenarios` | 프로젝트 주요 화면과 흐름의 시나리오 배열. 예를 들어 `{"id":"home-list","screen":"/items","steps":["합성 계정으로 로그인","목록에서 검색"],"expected":"합성 레코드가 표시된다"}`를 적는다. |
+| `images.publish`, `images.accessCheck` | 이미지 게시 명령 또는 절차, 보관 위치와 보관 기간, PR 리뷰어의 표시 확인과 접근 범위 확인 방법. |
+
+게시에는 동일 PR 저장소의 GitHub 첨부 기능을 사용할 수 있다. 예를 들어 로그인한 GitHub 웹
+세션에서 PR의 편집기에 검토한 이미지를 첨부하고, 업로드 시 생성된 Markdown 이미지 URL을
+리뷰 본문에 사용한다. GitHub 첨부는 공개 저장소에서 공개되며 비공개·내부 저장소에서는 해당
+저장소에 접근할 수 있는 사람에게 표시된다. 자체 게시 방식을 사용하는 프로젝트는 같은 공개
+범위를 적용하고 실제 PR에서 인라인 표시를 확인한다.
+[GitHub 파일 첨부 문서](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/attaching-files)
+
+로컬 캡처와 URL 매핑은 `runs/pr-ui-review/` 아래 PR 번호와 전체 커밋 SHA별로 보관한다.
+`runs/`는 Git에서 제외된다. GitHub 리뷰 본문은 [리뷰 예시](.agent/skills/pr-ui-review/references/review.md)를 따른다.
+
 ## 구조
 
 ```text
@@ -309,6 +336,8 @@ AGENTS.md                                 # 모든 에이전트 공통 진입점
     scripts/timeline.mjs                  # 단계별 수행 시간·토큰 사용량 기록/집계
   skills/sdd-<stage>/SKILL.md             # SDD 단계 스킬 8종 (explore ~ report)
   skills/conventional-commit/SKILL.md     # Conventional Commits 커밋 (sdd-report가 호출)
+  skills/pr-ui-review/                    # 실제 브라우저 검증 및 GitHub 리뷰 게시
+  pr-ui-review.json                       # 프로젝트별 UI 검증 설정
   commands/doc-sync.md                    # /doc-sync
   mcp.json                                # MCP 설정 정본 (빈 상태로 포함)
   guardrails/

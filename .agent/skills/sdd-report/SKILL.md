@@ -30,13 +30,14 @@ description: SDD 워크플로우의 마지막 단계(8단계, Report). 전체 �
    ```
    집계 이후 수행하는 커밋·push·PR 생성의 시간과 토큰은 포함되지 않는다. 이 사실은 집계 출력의 안내 문구에 이미 들어 있다.
 6. **커밋**: `conventional-commit` 스킬을 호출해 코드 변경을 커밋하라. type은 작업 성격에 맞게(`feat`, `fix`, `refactor` 등) 고르고, 목적이 여럿이면 목적별로 나누어라. `runs/`는 Git에서 제외되므로 커밋하지 않는다.
-7. **push**: `git push -u origin <작업 브랜치>`로 push하라. 거부되면 강제 push하지 말고 원인을 사용자에게 알려라.
+7. **push**: [pr-ui-review 스킬](../pr-ui-review/SKILL.md)의 push 전 절차를 따라 열린 PR을 식별하고 기존 PR의 원격 HEAD를 기록하라. `git push --porcelain -u origin <작업 브랜치>`로 push하라. 거부되면 강제 push하지 말고 원인을 사용자에게 알려라.
 8. **PR 생성**
    - base 브랜치는 `EXPLORE.md`에 기록한 분기 원점 브랜치다. 기존 브랜치에서 작업을 이어서 해 분기 원점이 없으면 원격 기본 브랜치를 base로 한다.
-   - `gh pr view --json url`로 이 브랜치의 PR이 이미 있는지 확인하라. 있으면 새로 만들지 말고 push만 한 뒤 기존 PR URL을 보고하라.
+   - 7단계에서 열린 PR을 찾았으면 그 PR을 사용하라.
    - 없으면 아래 PR 본문 템플릿으로 본문 파일을 저장소 밖 임시 위치(Claude Code라면 scratchpad)에 만든 뒤 `gh pr create --base <base> --head <작업 브랜치> --title "<제목>" --body-file <파일>`로 생성하라. 제목은 Conventional Commits 형식으로, 대표 커밋의 제목과 맞춘다.
    - 최종 결론이 "최대 iteration 초과 통과"면 PR 제목 앞에 `[미충족 AC 있음]`을 붙이고 본문에 미충족 AC를 명시하라.
-9. 사용자에게 최종 판정, iteration 수, 총 소요 시간과 토큰 합계, `REPORT.md` 경로, 커밋 목록, PR URL을 보고하라.
+9. 새 PR을 열었거나 기존 PR에 push했으면 [pr-ui-review 스킬](../pr-ui-review/SKILL.md)의 push 후 절차를 실행하라.
+10. 사용자에게 최종 판정, iteration 수, 총 소요 시간과 토큰 합계, `REPORT.md` 경로, 커밋 목록, PR URL, 해당하는 경우 브라우저 검증 결과와 리뷰 URL 또는 차단 사유를 보고하라.
 
 ## REPORT.md 템플릿
 
@@ -110,3 +111,4 @@ description: SDD 워크플로우의 마지막 단계(8단계, Report). 전체 �
 - `REPORT.md`가 단계별 요약, AC 최종 결과, 변경 사항, 남은 과제, 수행 시간, 토큰 사용량을 담고 있다.
 - 코드 변경이 Conventional Commits로 커밋되고 push되었다. `runs/`는 커밋되지 않았다.
 - PR이 생성되었거나 기존 PR이 갱신되었고, 그 URL을 사용자에게 보고했다.
+- 프로젝트의 UI 경로가 변경되었으면 브라우저 검증을 실행하고 리뷰 URL 또는 차단 사유를 보고했다.

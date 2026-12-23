@@ -1,0 +1,25 @@
+{
+  "enabled": false,
+  "paths": [],
+  "app": {
+    "start": "",
+    "stop": "",
+    "url": "",
+    "ready": "",
+    "isolation": ""
+  },
+  "syntheticData": {
+    "setup": "",
+    "cleanup": "",
+    "fixtures": ""
+  },
+  "browser": {
+    "tool": "",
+    "setup": ""
+  },
+  "regressionScenarios": [],
+  "images": {
+    "publish": "",
+    "accessCheck": ""
+  }
+}
