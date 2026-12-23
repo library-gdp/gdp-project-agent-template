@@ -1,13 +1,14 @@
 ---
 name: pr-screenshot-inclusion
 description: >-
+  GitHub PR을 열거나 갱신할 작업에서 UI 변경이 있거나 화면에 미치는 영향이 불분명하면
+  push 전에 이 스킬을 로드한다. UI에 영향이 없는 커밋·PR은 건너뛴다.
   리뷰어가 애플리케이션을 직접 실행하지 않고도 GitHub PR의 스크린샷으로
   화면이 어떻게 바뀌었는지 눈으로 확인하고 판단할 수 있게 한다.
-  새 PR을 열거나 기존 PR에 push한 직후 프로젝트에 지정된 UI 경로의 변경을 확인한다.
-  새 PR은 base와 HEAD 사이의 PR diff를, 기존 PR은 push 직전 원격 HEAD와 현재 HEAD 사이의 diff를 비교한다.
-  UI 변경을 포함한 커밋·PR에만 사용한다.
-  PR 전체 diff에서 시나리오를 도출하고, 합성 데이터로 앱을 실행한다(run).
-  실제 브라우저나 모바일 검증 환경에서 조작하고 확인한다(interact, verify).
+  기존 PR은 push 직전 원격 HEAD를 기록한다. PR 생성이나 push 직후 diff를 확인하고,
+  프로젝트에서 지원하는 웹·모바일·기타 환경 중 PR이 바꾼 UI가 실행되는 환경만 선택한다.
+  PR 전체 diff에서 시나리오를 도출하고 합성 데이터로 앱을 실행한다(run).
+  선택한 환경에서 실제 UI를 조작하고 검증한다(interact, verify).
   오류를 점검하고, 스크린샷을 캡처·검토한다(capture, inspect).
   검증 SHA, 결과, 스크린샷을 GitHub Comment Review에 게시하고(publish),
   이전 자동화 리뷰를 접고(collapse), 실행 자원을 정리한다(clean up).
@@ -15,37 +16,32 @@ description: >-
 
 # PR UI 스크린샷 검증
 
-저장소 루트에서 [프로젝트 설정](../../pr-ui-review.json)을 읽는다. `enabled: false`는 UI 검증을 사용하지 않는 프로젝트의 설정이다. UI가 있는 프로젝트에 설정이 없거나 불완전하면 설정 차단 사유를 보고한다.
+UI 변경이 있는 PR에는 별도 설정 없이 적용한다. 저장소의 기존 문서, 매니페스트, 실행 스크립트와 UI 테스트에서 지원 환경과 실제 실행 절차를 찾는다. [환경 선택 지침](references/targets.md)을 따른다.
 
 ## push 전후 실행 범위
 
 1. push 전에 대상 저장소와 브랜치를 확인한다. 예를 들어 `gh api --method GET "repos/$repo/pulls" -f state=open -f "head=$head_owner:$branch" --paginate`로 열린 PR을 찾고, 응답의 `head.repo.full_name`과 `head.ref`를 실제 push 목적지와 대조한다. 조회 실패는 해결한 뒤 계속한다. 기존 PR이 있으면 번호를 보관하고, push 직전에 `git ls-remote --exit-code "$remote" "refs/heads/$branch"`에서 전체 원격 HEAD SHA를 `before`로 기록한다. fetch URL과 push URL이 다르면 실제 push URL을 조회한다.
 2. `git push --porcelain -u origin <작업 브랜치>`처럼 목적지 브랜치를 명시해 push한다. 기존 PR에서는 push 출력의 이전 커밋이 `before`와 일치하는지 확인한다. 출력에 다른 이전 커밋이 있으면 해당 SHA를 로컬에서 유일하게 확인할 수 있을 때 그 SHA로 정정한다. 이전 SHA를 확정할 수 없으면 범위 확인이 차단되었음을 보고한다. 이미 최신인 경우 이번 push에 새 변경은 없다. 기존 PR이 없었으면 새 PR을 연다.
 3. `gh api "repos/$repo/pulls/$pr"`에서 열린 PR의 `base.sha`와 `head.sha`를 읽어 `base`, `head`에 기록한다. `head`가 방금 push한 로컬 SHA와 일치하는지 확인한다. 필요한 커밋이나 공통 조상이 로컬에 없으면 해당 브랜치와 히스토리를 fetch한다. 포크 PR이면 base 저장소에서 base를, 실제 작업 브랜치의 원격에서 head 쪽 히스토리를 가져온다.
-4. 아래 명령 중 이번 작업에 해당하는 명령을 하나 실행한다. `scope`는 검증 대상 HEAD의 설정으로 UI 경로를 판정한다. 새 PR은 base와 HEAD의 공통 조상부터 HEAD까지, 기존 PR은 push 직전 원격 SHA부터 HEAD까지 비교한다. 파일 이동의 양쪽 경로와 삭제된 경로도 판정에 포함된다.
+4. 아래 명령 중 이번 작업에 해당하는 명령을 하나 실행한다. `scope`의 `triggerPaths`는 새 PR이면 base와 HEAD의 공통 조상부터, 기존 PR이면 push 직전 원격 SHA부터 HEAD까지 바뀐 경로다. `prPaths`와 `mergeBase`는 항상 PR 전체 비교 범위를 나타낸다. 이동 전후 경로와 삭제된 경로도 포함된다.
 
    ```bash
    node .agent/skills/pr-screenshot-inclusion/scripts/review.mjs scope "$base" "$head"
    node .agent/skills/pr-screenshot-inclusion/scripts/review.mjs scope "$base" "$head" "$before"
    ```
 
-5. `disabled` 또는 `skipped`이면 이번 push의 검증을 종료한다. `required`이면 응답의 `mergeBase`를 `merge_base`에 보관하고 아래 절차를 진행한다. 계산이나 조회 오류를 만나면 복구를 시도하고, 해결할 수 없으면 원인을 보고한다.
+5. `git diff <triggerBase> <head>`와 프로젝트 구조를 확인해 이번 변경이 실제 사용자 화면이나 조작에 영향을 주는지 판단한다. 영향이 없으면 검증을 종료한다. 영향이 있으면 `mergeBase`를 `merge_base`에 보관하고 PR 전체 범위를 분석한다. 계산이나 조회 오류를 만나면 복구를 시도하고, 해결할 수 없으면 원인을 보고한다.
 
 ## 시나리오 작성
 
-- 매번 `git diff "$merge_base" "$head"` 전체를 읽는다. UI 경로 목록은 실행 판단에 사용한다. 검증 범위는 전체 diff에서 사용자가 경험하는 변경과 관련 코드를 찾아 정한다.
-- 변경 기능별로 시나리오 ID, 화면이나 URL, 역할과 합성 데이터, 조작 순서, 화면에서 관찰할 기대 결과, 캡처할 상태, 관련 경로를 적는다. 프로젝트의 `regressionScenarios`에 지정한 주요 화면과 사용자 흐름을 포함한다. 전체 diff에 남은 UI 변경이 없으면 그 사실을 기록하고 기본 회귀 시나리오를 실행한다.
+- 매번 `git diff "$merge_base" "$head"` 전체를 읽는다. 변경된 화면이나 사용자 흐름마다 해당 코드와 리소스를 실제로 사용하는 환경을 확인한다. 전체 PR에서 UI가 바뀐 환경을 모두 선택한다.
+- 변경 기능별로 시나리오 ID, 환경, 화면이나 URL, 합성 데이터, 조작 순서, 기대 결과, 캡처할 상태와 관련 경로를 적는다. 선택된 환경의 기존 테스트와 제품 문서에서 주요 회귀 흐름을 찾는다. 변경된 UI를 실제로 거치는 회귀 흐름은 해당 상태를 캡처하고, 나머지 회귀 결과는 텍스트로 기록한다.
 - `node .agent/skills/pr-screenshot-inclusion/scripts/review.mjs history "$repo" "$pr"`로 같은 작성 계정과 자동화 표식이 확인된 리뷰를 읽는다. 최신 리뷰의 시나리오 ID와 검증 SHA를 확인한다. 그 SHA부터 현재 HEAD까지의 diff와 이전 시나리오를 대조해 추가되거나 영향받은 시나리오에 **직전 리뷰 이후 변경**을 표시하고 삭제된 시나리오는 별도로 기록한다. 기준 리뷰나 이전 커밋을 확보하지 못했다면 그 이유를 쓴다. 이번 push 이전부터 PR에 있던 시나리오도 현재 HEAD에서 다시 검증한다.
+- UI 변경을 되돌려 PR 전체에 UI 변경이 남지 않았으면 캡처를 종료한다. 이전 자동화 리뷰에 제거된 UI 변경의 이미지가 있으면 현재 범위를 설명하는 새 리뷰를 이미지 없이 게시한 뒤 이전 리뷰를 접는다.
 
 ## 대상 환경에서 검증
 
-시나리오와 프로젝트 설정에 맞는 캡처 지침을 연다. 여러 환경에 영향을 주면 해당 환경에서 각각 확인하고 결과와 이미지에 환경을 표시한다.
-
-| 환경 | 캡처 지침 |
-|---|---|
-| 데스크톱·모바일 웹 | [웹 브라우저](references/capture-web.md) |
-| Android 앱 | [Android 에뮬레이터](references/capture-android.md) |
-| iOS 앱 | [iOS Simulator](references/capture-ios.md) |
+선택된 환경의 [캡처 지침](references/targets.md#환경별-캡처-지침)을 열고, 프로젝트에서 찾은 실행 방법과 검증 도구를 사용한다. 여러 환경에 영향을 주면 해당 환경마다 확인하고 결과와 이미지에 환경을 표시한다.
 
 1. 검증 SHA의 깨끗한 체크아웃을 사용한다. 프로젝트 설정에 따라 포트와 데이터 저장소를 격리하고 합성 데이터를 준비한다. 대상 환경과 앱을 시작해 준비 상태를 확인한다. 이번 실행에서 만든 프로세스, 컨테이너, 브라우저 세션, 에뮬레이터·시뮬레이터 등 임시 자원의 식별자를 기록한다.
 2. 선택한 지침에 따라 진단 수집을 시작하고, 시나리오를 실제로 조작해 기대 상태를 확인한 시점에 캡처한다. 재현 가능한 실패 상태도 캡처한다. PR 번호, SHA, 시나리오 ID, 환경을 포함한 고유 파일명을 정해 아래 보관 경로에 저장한다.
@@ -56,8 +52,8 @@ description: >-
 ## 이미지와 리뷰 게시
 
 1. 검토를 마친 캡처와 파일명·게시 URL 매핑을 `runs/pr-ui-review/<owner>/<repo>/pr-<번호>/<전체 HEAD SHA>/` 아래에 보관한다. 파일명에도 PR 번호, SHA, 시나리오 ID를 넣는다. 프로젝트의 게시 방식에 더해 보관 기간과 접근 권한을 적용한다. 재실행에서 파일을 다시 만들 때는 이미 게시한 이미지가 바뀌지 않도록 별도의 파일명을 쓴다.
-2. base 저장소의 공개 범위를 확인하고 설정된 게시 방법으로 이미지를 올린다. GitHub 첨부를 쓰는 경우 해당 PR 저장소의 첨부 기능에서 생성된 이미지 URL을 사용한다. 비공개·내부 저장소는 해당 저장소의 접근 범위를 지키는 위치에 게시한다. 리뷰어 권한으로 이미지 URL과 인라인 미리보기를 확인하고 비공개·내부 저장소의 이미지에 권한 없는 세션으로 접근할 수 없는지도 확인한다. 게시 방법이나 접근 확인이 차단되면 이미지를 제외하고 사유를 리뷰에 남긴다.
-3. [리뷰 본문 예시](references/review.md)를 사용해 이번 PR 전체 검증 내용을 Markdown 파일로 작성한다. 변경 시나리오 스크린샷은 본문에 펼쳐 두고 회귀 스크린샷만 `<details>`에 넣는다. 예시의 자리표시자는 실제 관찰 결과와 URL로 교체한다.
+2. base 저장소의 공개 범위를 확인하고 프로젝트의 기존 게시 방법으로 이미지를 올린다. 프로젝트에 게시 지침이 없으면 해당 PR 저장소의 GitHub 첨부 기능으로 생성한 이미지 URL을 사용한다. 비공개·내부 저장소는 해당 저장소의 접근 범위를 지키는 위치에 게시한다. 리뷰어 권한으로 이미지 URL과 인라인 미리보기를 확인하고 비공개·내부 저장소의 이미지에 권한 없는 세션으로 접근할 수 없는지도 확인한다. 게시 방법이나 접근 확인이 차단되면 이미지를 제외하고 사유를 리뷰에 남긴다. [GitHub 파일 첨부](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/attaching-files)
+3. [리뷰 본문 예시](references/review.md)를 사용해 이번 PR 전체 검증 내용을 Markdown 파일로 작성한다. 검증할 환경과 선택 근거를 짧게 적고, PR이 바꾼 UI의 이미지만 포함한다. 변경 시나리오 스크린샷은 본문에 펼쳐 두고 회귀 스크린샷만 `<details>`에 넣는다. 예시의 자리표시자는 실제 관찰 결과와 URL로 교체한다.
 4. 동일 PR의 게시 절차는 한 번에 한 실행으로 진행한다. 다음 명령은 현재 base와 HEAD를 확인하고 검증 SHA에 GitHub Comment Review를 생성한 뒤 다시 조회한다. 재시도 시 같은 SHA와 같은 본문으로 성공한 리뷰를 재사용한다. 같은 프로젝트에서 동일한 리뷰 작성 계정을 사용한다.
 
    ```bash

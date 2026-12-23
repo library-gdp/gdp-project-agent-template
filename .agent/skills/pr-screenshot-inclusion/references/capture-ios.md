@@ -1,6 +1,6 @@
 # iOS 앱 캡처
 
-프로젝트의 `mobile.ios`를 사용한다. macOS와 프로젝트에서 지정한 Xcode, Simulator 런타임, 조작 도구가 필요하다.
+프로젝트의 iOS 빌드 설정과 테스트에서 Xcode 버전, Simulator 런타임과 조작 도구를 찾는다. 캡처에는 macOS와 Xcode 도구를 사용한다.
 
 1. 검증용 Simulator를 시작하고 `xcrun simctl list devices booted`에서 대상 기기의 UDID를 확인한다. 검증 SHA에서 빌드한 Simulator용 앱을 해당 대상에 설치하고 합성 데이터 환경으로 시작한다. 기기 모델, iOS 버전, 화면 방향을 기록한다. [Apple 명령줄 기기 도구](https://developer.apple.com/documentation/xcode/interacting-with-devices-using-the-command-line)
 2. 시나리오 시작 전에 Xcode 콘솔이나 프로젝트의 계측으로 대상 앱 로그를 수집한다. 앱의 충돌과 오류를 확인한다. 네트워크 진단은 프로젝트가 설정한 앱 계측이나 테스트 서버 로그 등을 사용해 시나리오의 요청과 오류를 확인한다.

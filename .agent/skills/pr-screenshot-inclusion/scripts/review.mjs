@@ -4,7 +4,6 @@ import { readFileSync } from "node:fs";
 const marker = "<!-- pr-ui-review:v1 -->\n";
 const archive = /^<!-- pr-ui-review:superseded-by:(\d+) -->\n/;
 const detailsEnd = "\n\n</details>";
-const configPath = ".agent/pr-ui-review.json";
 
 function run(command, args, input) {
   const result = spawnSync(command, args, { input, encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
@@ -23,19 +22,17 @@ function scope(base, head, before) {
   commit(base);
   commit(head);
   if (before !== undefined) commit(before);
-  const config = JSON.parse(run("git", ["show", `${head}:${configPath}`]));
-  if (config.enabled === false) return { status: "disabled", base, head };
-  if (config.enabled !== true || !Array.isArray(config.paths) || config.paths.length === 0 ||
-      !config.paths.every(path => typeof path === "string" && path.trim().length > 0)) {
-    throw new Error(`${configPath}의 enabled와 paths를 확인하세요.`);
-  }
   const mergeBase = run("git", ["merge-base", base, head]).trim();
   const triggerBase = before ?? mergeBase;
-  // Disable rename detection so a move across the configured boundary checks both paths.
-  const changed = run("git", [
-    "diff", "--no-renames", "--name-only", "-z", triggerBase, head, "--", ...config.paths,
-  ]).split("\0").filter(Boolean);
-  return { status: changed.length ? "required" : "skipped", base, head, mergeBase, triggerBase, changed };
+  const prPaths = changedPaths(mergeBase, head);
+  const triggerPaths = triggerBase === mergeBase ? prPaths : changedPaths(triggerBase, head);
+  return { base, head, mergeBase, triggerBase, triggerPaths, prPaths };
+}
+
+function changedPaths(from, to) {
+  // Report both paths when a file moves between runtimes.
+  return run("git", ["diff", "--no-renames", "--name-only", "-z", from, to, "--"])
+    .split("\0").filter(Boolean);
 }
 
 function api(path, args = [], payload) {
