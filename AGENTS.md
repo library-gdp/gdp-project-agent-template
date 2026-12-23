@@ -9,7 +9,7 @@
 
 ## PR 브라우저 검증
 
-- [pr-ui-review 스킬](.agent/skills/pr-ui-review/SKILL.md)의 push 전 절차를 따라 작업 브랜치의 열린 PR을 확인한다. 기존 PR을 갱신할 때는 push 직전 대상 원격 브랜치의 HEAD SHA를 기록한다.
+- [pr-screenshot-inclusion 스킬](.agent/skills/pr-screenshot-inclusion/SKILL.md)의 push 전 절차를 따라 작업 브랜치의 열린 PR을 확인한다. 기존 PR을 갱신할 때는 push 직전 대상 원격 브랜치의 HEAD SHA를 기록한다.
 - 새 PR을 연 직후에는 PR base와 HEAD 사이의 전체 diff를, 기존 PR에 push한 직후에는 기록한 원격 HEAD와 현재 PR HEAD 사이의 diff를 프로젝트의 [UI 경로 설정](.agent/pr-ui-review.json)에 대조한다.
 - 대상 경로가 바뀌었으면 스킬의 브라우저 검증과 게시 절차를 수행한다. PR 전체 diff에서 변경 시나리오를 정하고, 주요 흐름을 포함해 합성 데이터로 실제 브라우저에서 검증한다. 검증한 SHA, 결과, 스크린샷을 GitHub Comment Review에 게시한다. 최신 리뷰를 확인한 뒤 이 자동화가 작성한 이전 리뷰에만 최신 리뷰 링크를 달고 본문을 접는다.
 

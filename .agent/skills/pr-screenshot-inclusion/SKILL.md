@@ -1,5 +1,5 @@
 ---
-name: pr-ui-review
+name: pr-screenshot-inclusion
 description: 작업 브랜치 push와 PR 생성에 이어 UI 변경을 실제 브라우저에서 검증한다. PR 전체 시나리오 결과와 스크린샷을 GitHub Comment Review로 게시한다.
 ---
 
@@ -15,8 +15,8 @@ description: 작업 브랜치 push와 PR 생성에 이어 UI 변경을 실제 �
 4. 아래 명령 중 이번 작업에 해당하는 명령을 하나 실행한다. `scope`는 검증 대상 HEAD의 설정으로 UI 경로를 판정한다. 새 PR은 base와 HEAD의 공통 조상부터 HEAD까지, 기존 PR은 push 직전 원격 SHA부터 HEAD까지 비교한다. 파일 이동의 양쪽 경로와 삭제된 경로도 판정에 포함된다.
 
    ```bash
-   node .agent/skills/pr-ui-review/scripts/review.mjs scope "$base" "$head"
-   node .agent/skills/pr-ui-review/scripts/review.mjs scope "$base" "$head" "$before"
+   node .agent/skills/pr-screenshot-inclusion/scripts/review.mjs scope "$base" "$head"
+   node .agent/skills/pr-screenshot-inclusion/scripts/review.mjs scope "$base" "$head" "$before"
    ```
 
 5. `disabled` 또는 `skipped`이면 이번 push의 검증을 종료한다. `required`이면 응답의 `mergeBase`를 `merge_base`에 보관하고 아래 절차를 진행한다. 계산이나 조회 오류를 만나면 복구를 시도하고, 해결할 수 없으면 원인을 보고한다.
@@ -25,7 +25,7 @@ description: 작업 브랜치 push와 PR 생성에 이어 UI 변경을 실제 �
 
 - 매번 `git diff "$merge_base" "$head"` 전체를 읽는다. UI 경로 목록은 실행 판단에 사용한다. 검증 범위는 전체 diff에서 사용자가 경험하는 변경과 관련 코드를 찾아 정한다.
 - 변경 기능별로 시나리오 ID, 화면이나 URL, 역할과 합성 데이터, 조작 순서, 화면에서 관찰할 기대 결과, 캡처할 상태, 관련 경로를 적는다. 프로젝트의 `regressionScenarios`에 지정한 주요 화면과 사용자 흐름을 포함한다. 전체 diff에 남은 UI 변경이 없으면 그 사실을 기록하고 기본 회귀 시나리오를 실행한다.
-- `node .agent/skills/pr-ui-review/scripts/review.mjs history "$repo" "$pr"`로 같은 작성 계정과 자동화 표식이 확인된 리뷰를 읽는다. 최신 리뷰의 시나리오 ID와 검증 SHA를 확인한다. 그 SHA부터 현재 HEAD까지의 diff와 이전 시나리오를 대조해 추가되거나 영향받은 시나리오에 **직전 리뷰 이후 변경**을 표시하고 삭제된 시나리오는 별도로 기록한다. 기준 리뷰나 이전 커밋을 확보하지 못했다면 그 이유를 쓴다. 이번 push 이전부터 PR에 있던 시나리오도 현재 HEAD에서 다시 검증한다.
+- `node .agent/skills/pr-screenshot-inclusion/scripts/review.mjs history "$repo" "$pr"`로 같은 작성 계정과 자동화 표식이 확인된 리뷰를 읽는다. 최신 리뷰의 시나리오 ID와 검증 SHA를 확인한다. 그 SHA부터 현재 HEAD까지의 diff와 이전 시나리오를 대조해 추가되거나 영향받은 시나리오에 **직전 리뷰 이후 변경**을 표시하고 삭제된 시나리오는 별도로 기록한다. 기준 리뷰나 이전 커밋을 확보하지 못했다면 그 이유를 쓴다. 이번 push 이전부터 PR에 있던 시나리오도 현재 HEAD에서 다시 검증한다.
 
 ## 실제 브라우저 실행
 
@@ -43,13 +43,13 @@ description: 작업 브랜치 push와 PR 생성에 이어 UI 변경을 실제 �
 4. 동일 PR의 게시 절차는 한 번에 한 실행으로 진행한다. 다음 명령은 현재 base와 HEAD를 확인하고 검증 SHA에 GitHub Comment Review를 생성한 뒤 다시 조회한다. 재시도 시 같은 SHA와 같은 본문으로 성공한 리뷰를 재사용한다. 같은 프로젝트에서 동일한 리뷰 작성 계정을 사용한다.
 
    ```bash
-   node .agent/skills/pr-ui-review/scripts/review.mjs publish "$repo" "$pr" "$base" "$head" "$body_file"
+   node .agent/skills/pr-screenshot-inclusion/scripts/review.mjs publish "$repo" "$pr" "$base" "$head" "$body_file"
    ```
 
 5. 반환된 리뷰 URL을 열어 SHA, 시나리오 결과, 펼친 변경 이미지와 접힌 회귀 이미지를 확인한다. 게시 중 base·HEAD가 바뀌었으면 최신 PR 상태로 다시 검증한다. 리뷰 확인을 마친 뒤에만 반환된 ID로 이전 리뷰를 정리한다. 도구는 현재 PR에서 같은 계정이 작성한 표식 있는 이전 Comment Review에 최신 리뷰 링크를 붙이고 기존 본문을 접는다. 재시도해도 접힌 본문은 한 겹으로 유지된다.
 
    ```bash
-   node .agent/skills/pr-ui-review/scripts/review.mjs supersede "$repo" "$pr" "$base" "$head" "$review_id"
+   node .agent/skills/pr-screenshot-inclusion/scripts/review.mjs supersede "$repo" "$pr" "$base" "$head" "$review_id"
    ```
 
 6. 최신 리뷰 URL과 미확인, 이미지 누락, 정리 실패 등 남은 사항을 보고한다. 리뷰 게시나 이전 리뷰 갱신이 실패하면 이미 게시된 리뷰를 조회해 복구하고, 해결되지 않은 작업과 이유를 보고한다.

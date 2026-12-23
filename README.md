@@ -300,7 +300,7 @@ Claude Code에서는 deny rule에 더해 `PreToolUse` 훅이 명령을 파싱해
 
 UI가 있는 저장소는 [`.agent/pr-ui-review.json`](.agent/pr-ui-review.json)을 채우고
 `enabled`를 `true`로 바꾼다. 템플릿 자체는 실행할 앱이 없어 `false`로 설정되어 있다.
-코딩 에이전트는 [공통 실행 절차](.agent/skills/pr-ui-review/SKILL.md)를 사용한다. 비교 및 리뷰
+코딩 에이전트는 [공통 실행 절차](.agent/skills/pr-screenshot-inclusion/SKILL.md)를 사용한다. 비교 및 리뷰
 게시 도구에는 Git, Node.js, GitHub CLI와 PR 리뷰 작성·편집 권한이 있는 GitHub 계정이 필요하다.
 
 | 설정 | 프로젝트에서 채울 내용 |
@@ -321,7 +321,7 @@ UI가 있는 저장소는 [`.agent/pr-ui-review.json`](.agent/pr-ui-review.json)
 [GitHub 파일 첨부 문서](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/attaching-files)
 
 로컬 캡처와 URL 매핑은 `runs/pr-ui-review/` 아래 PR 번호와 전체 커밋 SHA별로 보관한다.
-`runs/`는 Git에서 제외된다. GitHub 리뷰 본문은 [리뷰 예시](.agent/skills/pr-ui-review/references/review.md)를 따른다.
+`runs/`는 Git에서 제외된다. GitHub 리뷰 본문은 [리뷰 예시](.agent/skills/pr-screenshot-inclusion/references/review.md)를 따른다.
 
 ## 구조
 
@@ -336,7 +336,7 @@ AGENTS.md                                 # 모든 에이전트 공통 진입점
     scripts/timeline.mjs                  # 단계별 수행 시간·토큰 사용량 기록/집계
   skills/sdd-<stage>/SKILL.md             # SDD 단계 스킬 8종 (explore ~ report)
   skills/conventional-commit/SKILL.md     # Conventional Commits 커밋 (sdd-report가 호출)
-  skills/pr-ui-review/                    # 실제 브라우저 검증 및 GitHub 리뷰 게시
+  skills/pr-screenshot-inclusion/         # 실제 브라우저 검증 및 GitHub 리뷰 게시
   pr-ui-review.json                       # 프로젝트별 UI 검증 설정
   commands/doc-sync.md                    # /doc-sync
   mcp.json                                # MCP 설정 정본 (빈 상태로 포함)
