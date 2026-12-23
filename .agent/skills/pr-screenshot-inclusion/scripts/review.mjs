@@ -1,9 +1,12 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { basename } from "node:path";
 
 const marker = "<!-- pr-ui-review:v1 -->\n";
 const archive = /^<!-- pr-ui-review:superseded-by:(\d+) -->\n/;
 const detailsEnd = "\n\n</details>";
+const screenshotBranch = "pr-screenshots";
+const pngSignature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 
 function run(command, args, input) {
   const result = spawnSync(command, args, { input, encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
@@ -61,6 +64,89 @@ function assertCurrent(pull, base, head) {
   const pr = api(pull);
   if (pr.state !== "open" || pr.base.sha !== base || pr.head.sha !== head) {
     throw new Error("열린 PR의 base 또는 HEAD가 검증 시점과 다릅니다.");
+  }
+  return pr;
+}
+
+function assertStorageBranch(repo, pr, base) {
+  const path = ".agent/guardrails/protected-branches";
+  const rules = run("git", ["ls-tree", base, "--", path])
+    ? run("git", ["show", `${base}:${path}`]).split(/\r?\n/)
+    : [];
+  const protectedBranch = rules.map(line => line.trim()).filter(line => line && !line.startsWith("#"))
+    .some(rule => {
+      const pattern = rule.split("*").map(part => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".*");
+      return new RegExp(`^${pattern}$`).test(screenshotBranch);
+    });
+  if (protectedBranch || pr.base.ref === screenshotBranch ||
+      (pr.head.ref === screenshotBranch && pr.head.repo?.full_name.toLowerCase() === repo.toLowerCase()) ||
+      api(`repos/${repo}`).default_branch === screenshotBranch) {
+    throw new Error("스크린샷 브랜치가 보호 브랜치 또는 작업 중인 코드 브랜치입니다.");
+  }
+}
+
+function store(repo, pr, base, head, ...files) {
+  if (!files.length) throw new Error("검토한 PNG 파일을 하나 이상 지정하세요.");
+  const captures = files.map(file => {
+    const name = basename(file, ".png");
+    const content = readFileSync(file);
+    if (!/^[A-Za-z0-9_-]+\.png$/.test(basename(file)) ||
+        !content.subarray(0, pngSignature.length).equals(pngSignature)) {
+      throw new Error(`캡처 파일의 PNG 형식과 파일명을 확인하세요. ${file}`);
+    }
+    return { file, name, content };
+  });
+
+  const { pull, list } = reviewContext(repo, pr);
+  const current = assertCurrent(pull, base, head);
+  assertStorageBranch(repo, current, base);
+  const git = `repos/${repo}/git`;
+  const ref = `heads/${screenshotBranch}`;
+  const getTip = () => api(`${git}/matching-refs/${ref}`)
+    .find(item => item.ref === `refs/${ref}`)?.object.sha;
+  const checkMissingBranch = tip => {
+    if (!tip && list().some(review => review.commit_id === head)) {
+      throw new Error("이미 리뷰한 커밋의 삭제된 스크린샷 브랜치는 복구하지 않습니다.");
+    }
+  };
+
+  let tip = getTip();
+  checkMissingBranch(tip);
+  const images = captures.map(({ file, name, content }) => {
+    const blob = api(`${git}/blobs`, ["--method", "POST"], {
+      encoding: "base64", content: content.toString("base64"),
+    });
+    const path = `pr-${pr}/${head}/${name}-${blob.sha}.png`;
+    return { file, path, sha: blob.sha, url: `../blob/${screenshotBranch}/${path}?raw=true` };
+  });
+  const tree = [...new Map(images.map(({ path, sha }) => [
+    path, { path, sha, mode: "100644", type: "blob" },
+  ])).values()];
+
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    assertCurrent(pull, base, head);
+    const baseTree = tip && api(`${git}/commits/${tip}`).tree.sha;
+    const nextTree = api(`${git}/trees`, ["--method", "POST"], { base_tree: baseTree, tree }).sha;
+    if (nextTree === baseTree) return { branch: screenshotBranch, images };
+    const sha = api(`${git}/commits`, ["--method", "POST"], {
+      message: `PR #${pr} screenshots for ${head}`,
+      tree: nextTree,
+      parents: tip ? [tip] : [],
+    }).sha;
+    assertCurrent(pull, base, head);
+    try {
+      if (tip) {
+        api(`${git}/refs/${ref}`, ["--method", "PATCH"], { sha, force: false });
+      } else {
+        api(`${git}/refs`, ["--method", "POST"], { ref: `refs/${ref}`, sha });
+      }
+      return { branch: screenshotBranch, images };
+    } catch (error) {
+      const updatedTip = getTip();
+      if (updatedTip === tip || attempt === 2) throw error;
+      checkMissingBranch(updatedTip);
+      tip = updatedTip;
+    }
   }
 }
 
@@ -132,6 +218,9 @@ try {
         id: review.id, commit: review.commit_id, url: review.html_url, body: originalBody(review),
       }));
       break;
+    case "store":
+      result = store(...args);
+      break;
     case "publish":
       result = publish(...args);
       break;
@@ -142,6 +231,7 @@ try {
       throw new Error(
         "scope BASE HEAD [BEFORE_PUSH]\n" +
         "history OWNER/REPO PR\n" +
+        "store OWNER/REPO PR BASE HEAD PNG_FILE...\n" +
         "publish OWNER/REPO PR BASE HEAD BODY_FILE\n" +
         "supersede OWNER/REPO PR BASE HEAD REVIEW_ID",
       );
