@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-// SDD 워크플로우 단계별 수행 시간·토큰 사용량 기록/집계 도구.
+// 워크플로우 단계별 수행 시간·토큰 사용량 기록/집계 도구.
+//
+// sdd-workflow 와 agentic-workflow 가 공유한다. 두 워크플로우의 단계 이름을 모두 받는다.
 //
 //   node timeline.mjs mark <taskDir> <stage> <iteration|-> <start|end>
 //     <taskDir>/.timeline.tsv 에 "시각, 세션 ID, 단계, iteration, 이벤트"를 한 줄 추가한다.
@@ -13,6 +15,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 
 const STAGES = [
+	// sdd-workflow
 	"explore",
 	"plan",
 	"architecture",
@@ -21,6 +24,12 @@ const STAGES = [
 	"review",
 	"verification_gate",
 	"report",
+	// agentic-workflow
+	"requirement",
+	"goal",
+	"architecture_proposal",
+	"planning",
+	"work_loop",
 ];
 const OUTSIDE = "(단계 외)";
 
@@ -40,7 +49,9 @@ if (command === "mark") {
 function mark(dir, stage, iteration, event) {
 	if (!dir || !existsSync(dir)) fail(`task 디렉토리가 없습니다: ${dir}`);
 	if (!STAGES.includes(stage)) fail(`알 수 없는 단계: ${stage} (허용: ${STAGES.join(", ")})`);
-	if (!/^(\d+|-)$/.test(iteration ?? "")) fail(`iteration은 숫자 또는 '-' 여야 합니다: ${iteration}`);
+	// 숫자(sdd-workflow의 iteration), <phase>.<attempt>(agentic-workflow의 work_loop), 또는 단계에 해당 없음을 뜻하는 "-".
+	if (!/^(\d+(\.\d+)?|-)$/.test(iteration ?? ""))
+		fail(`iteration은 숫자, <phase>.<attempt>, 또는 '-' 여야 합니다: ${iteration}`);
 	if (event !== "start" && event !== "end") fail(`이벤트는 start 또는 end 여야 합니다: ${event}`);
 	const session = process.env.CLAUDE_CODE_SESSION_ID ?? "unknown";
 	const line = [new Date().toISOString(), session, stage, iteration, event].join("\t");
