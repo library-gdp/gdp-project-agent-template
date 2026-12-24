@@ -3,5 +3,5 @@
 
 .idea
 
-# SDD workflow run records; local to each developer.
+# Workflow run records (sdd-workflow, agentic-workflow); local to each developer.
 /runs/
