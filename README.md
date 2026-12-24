@@ -296,6 +296,26 @@ Claude Code에서는 deny rule에 더해 `PreToolUse` 훅이 명령을 파싱해
   `codex execpolicy check --rules .codex/rules/guardrails.rules git push origin main`
   → `"decision": "forbidden"`.
 
+## 워크플로우 스킬
+
+개발 작업을 단계로 나누어 수행하는 워크플로우가 둘 있다. 성격이 다르므로 한 작업에서 섞어 쓰지 않는다.
+두 워크플로우 모두 산출물을 `runs/<YYYYMMDD>_<HHMM>_<작업이름>/` 아래에 남기고,
+`.agent/skills/sdd-workflow/scripts/timeline.mjs`로 단계별 수행 시간·토큰 사용량을 기록한다.
+
+| | `sdd-workflow` | `agentic-workflow` |
+|---|---|---|
+| 단계 | 8단계 (Explore → Plan → Architecture → Implementation → Test → Review → Verification Gate → Report) | 5단계 (Requirement Definition → Goal Definition → Architecture Proposal → Planning → Work Loop) |
+| 기준 문서 | `ACCEPTANCE_CRITERIA.md` (인수 조건) | `GOALS.md` (검증 가능한 완료 조건) |
+| 반복 단위 | Implementation~Gate 한 바퀴를 iteration으로, 최대 3회 | phase 하나를 Single Work로, phase당 최대 3회 |
+| 검증 주체 | Review 단계가 가능하면 독립 서브에이전트 | 구현·검증 서브에이전트 분리가 **필수** |
+| 사용자 확인 | 인수 조건 확인 1회 | 완료 조건 확인 + 아키텍처 제안 승인 2회 |
+| 커밋·PR | `sdd-report` 단계가 수행 | Work Loop 종료 후 `AGENTS.md` 규칙에 따라 수행 |
+| 쓰는 때 | 인수 테스트 계획·테스트 리포트·리뷰까지 추적성이 필요할 때 | 완료 조건을 먼저 못 박고 phase 단위로 구현·검증 루프를 돌리고 싶을 때 |
+
+`agentic-workflow`의 Work Loop는 phase마다 구현 서브에이전트를 띄워 작업시킨 뒤, **구현 맥락이 없는 새 서브에이전트**가
+phase의 합격 기준만 보고 합격·불합격을 판정한다. 불합격이면 피드백과 함께 재작업을 지시하고, 3회를 소진하면 멈추고
+사용자에게 판단을 요청한다. 오케스트레이터는 검증 결과를 뒤집지 않으며, 구현자의 설명을 검증자에게 전달하지 않는다.
+
 ## 구조
 
 ```text
@@ -306,9 +326,11 @@ AGENTS.md                                 # 모든 에이전트 공통 진입점
     references/document-types.md          # 문서 9종별 판정 기준
   skills/sdd-workflow/
     SKILL.md                              # SDD 워크플로우 진입점 (단계 스킬을 순서대로 호출)
-    scripts/timeline.mjs                  # 단계별 수행 시간·토큰 사용량 기록/집계
+    scripts/timeline.mjs                  # 단계별 수행 시간·토큰 사용량 기록/집계 (두 워크플로우 공용)
   skills/sdd-<stage>/SKILL.md             # SDD 단계 스킬 8종 (explore ~ report)
-  skills/conventional-commit/SKILL.md     # Conventional Commits 커밋 (sdd-report가 호출)
+  skills/agentic-workflow/SKILL.md        # Agentic 워크플로우 진입점 (단계 스킬을 순서대로 호출)
+  skills/agentic-<stage>/SKILL.md         # Agentic 단계 스킬 5종 (requirement ~ work-loop)
+  skills/conventional-commit/SKILL.md     # Conventional Commits 커밋 (sdd-report·agentic-workflow가 호출)
   commands/doc-sync.md                    # /doc-sync
   mcp.json                                # MCP 설정 정본 (빈 상태로 포함)
   guardrails/
