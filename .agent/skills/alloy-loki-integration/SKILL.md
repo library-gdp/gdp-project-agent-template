@@ -16,8 +16,10 @@ description: >-
 ## 1. 서비스와 입력 방식 결정
 
 앱의 로깅 설정, Compose 파일, 배포 스크립트와 기존 Alloy의 수집 대상·`forward_to`를 먼저 확인한다.
+프로젝트의 서비스 정의와 배포 설정에서 대상 서비스의 `name`과 배포 대상 서버의 `host` 식별자를 확인한다.
+**`LOG_SERVICE_NAME`과 `LOG_HOST`는 임의로 정하지 않는다.** 확인할 수 없는 값은 예시나 추정값으로 채우지 말고 사용자에게 확인한다.
 같은 로그에 **입력 하나만** 선택한다. 기존 Alloy가 있으면 다른 수집 경로와 읽기 위치를 보존하면서 필요한 블록만 합친다.
-확인하지 못한 서비스명, 경로, 접속 주소는 예시임을 표시한다.
+확인하지 못한 경로와 접속 주소는 예시임을 표시한다.
 
 ### 파일 로그
 
@@ -31,10 +33,10 @@ description: >-
 
 앱의 Compose 디렉터리에서 `docker compose logs --tail=50 worker`로 로그가 보이고
 [Docker 데몬 접근](https://docs.docker.com/engine/security/#docker-daemon-attack-surface)이 허용될 때 [docker.alloy](assets/docker.alloy)를 쓴다.
-여기서 `worker`는 실제 서비스명으로 바꾼다.
+여기서 `worker`는 실제 Compose 서비스명으로 바꾼다.
 
 1. `docker compose ps --format '{{.Project}} {{.Service}}'`로 앱의 Compose 프로젝트명과 서비스명을 확인한다.
-2. 대시보드 이름과 다르면 `discovery.docker`의 `filter.values`에서 해당 조건만 바꾼다.
+2. Compose 이름이 `LOG_PROJECT` 또는 `LOG_SERVICE_NAME`과 다르면 라벨 값은 유지하고 `discovery.docker`의 `filter.values`에서 해당 조건만 바꾼다.
    가령 실제 프로젝트가 `backend`이면 첫 항목에 `"com.docker.compose.project=backend"`를 쓴다.
    여러 서비스는 컴포넌트 이름, 검색 조건과 `service_name`을 각각 지정한다.
 3. Alloy의 Compose에서 `./logs:/var/log/app:ro`를 `/var/run/docker.sock:/var/run/docker.sock:ro`로 교체한다.
@@ -52,15 +54,15 @@ cp "$assets/compose.yaml" compose.yaml
 cat "$assets/$input.alloy" "$assets/shared.alloy" > config.alloy
 ```
 
-실제 값은 배포 환경에서 확인한다. 아래는 앱 서버용 `.env` 예시다.
+아래는 앱 서버용 `.env` 예시다. 비워 둔 두 필수 항목은 프로젝트에서 확인한 값으로 채운다.
 
 ```dotenv
 LOKI_PUSH_URL=https://logs.example.org/loki/api/v1/push
 PUSH_USER=log-writer
 LOG_ENVIRONMENT=prod
 LOG_PROJECT=docs-hunter
-LOG_SERVICE_NAME=worker
-LOG_HOST=server-01
+LOG_SERVICE_NAME=
+LOG_HOST=
 ```
 
 ### 전송 주소와 인증
@@ -89,8 +91,8 @@ install -m 600 /path/to/push-password secrets/push-password
 |---|---|---|
 | `LOG_ENVIRONMENT` | `environment` | 운영·스테이징 등 배포 환경 |
 | `LOG_PROJECT` | `project` | 조직 내 프로젝트를 구분하는 이름 |
-| `LOG_SERVICE_NAME` | `service_name` | 역할이 같은 인스턴스가 공유하는 이름 |
-| `LOG_HOST` | `host` | 컨테이너 교체 후에도 유지할 서버별 고유 이름 |
+| `LOG_SERVICE_NAME` | `service_name` | 프로젝트에서 정의한 대상 서비스의 `name`을 그대로 사용 |
+| `LOG_HOST` | `host` | 프로젝트에서 정의한 서버별 고유 `host` 식별자를 컨테이너 교체 후에도 유지 |
 
 선택한 `loki.source.file` 또는 `loki.source.docker`의 `forward_to`를 `loki.relabel.shared.receiver`로 지정한다.
 `loki.relabel`에서 `labelkeep`으로 `filename` 등 추가 라벨을 제거한 뒤 `loki.write.shared.receiver`로 보낸다.
@@ -125,7 +127,7 @@ printf '{"message":"%s"}\n' "$marker" >> ./logs/app.log
 printf '%s\n' "$marker"
 ```
 
-**Docker**는 `starting tailing container`를 확인한 뒤 앱에 요청해 고유한 요청 ID를 남긴다. 앱 디렉터리에서 `docker compose logs --tail=50 worker`로 같은 ID를 확인한다. `worker`는 실제 서비스명으로 바꾼다.
+**Docker**는 `starting tailing container`를 확인한 뒤 앱에 요청해 고유한 요청 ID를 남긴다. 앱 디렉터리에서 `docker compose logs --tail=50 worker`로 같은 ID를 확인한다. `worker`는 실제 Compose 서비스명으로 바꾼다.
 
 **조회자 PC**에서 중앙 서버의 SSH 계정과 주소로 터널을 열어 둔다.
 
@@ -136,6 +138,7 @@ ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:16998:127.0.0.1:16998 user@serve
 1. [Grafana](http://localhost:16998)에 Grafana 조회 계정(Viewer)으로 로그인한다. **Dashboards → Monitoring → 공용 로그 모니터링**에서 시간 범위를 최근 15분으로 설정하고 새로고침한다.
 2. **environment → project → service_name → host** 순서로 실제 값을 선택한다. **본문 검색**에 전체 마커나 요청 ID를 대소문자까지 맞춰 넣고 **실시간 로그**에서 원문을 확인한다. 다른 서비스의 고유 ID는 같은 필터에서 보이지 않아야 한다.
 3. Explore 권한이 있으면 **Explore → Loki**에서도 아래 라벨과 마커를 실제 값으로 바꿔 조회한다.
+   아래는 프로젝트가 서비스 이름을 `worker`, 호스트 식별자를 `server-01`로 정의한 경우의 예시다.
 
 ```logql
 {environment="prod", project="docs-hunter", service_name="worker", host="server-01"} |= "alloy-check-"
