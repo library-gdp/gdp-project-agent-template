@@ -1,0 +1,11 @@
+loki.source.file "app" {
+	targets = [{
+		__path__     = "/var/log/app/app.log",
+		environment  = sys.env("LOG_ENVIRONMENT"),
+		project      = sys.env("LOG_PROJECT"),
+		service_name = sys.env("LOG_SERVICE_NAME"),
+		host         = sys.env("LOG_HOST"),
+	}]
+	tail_from_end = true
+	forward_to    = [loki.relabel.shared.receiver]
+}

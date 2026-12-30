@@ -304,6 +304,9 @@ AGENTS.md                                 # 모든 에이전트 공통 진입점
   skills/project-documentation/
     SKILL.md                              # 문서화 Rule 정본
     references/document-types.md          # 문서 9종별 판정 기준
+  skills/alloy-loki-integration/
+    SKILL.md                              # Grafana Alloy로 앱 로그를 공용 Loki에 연동·검증
+    assets/                               # Docker Compose와 파일·Docker 입력별 Alloy 설정
   skills/multi-agent-phase-workflow/SKILL.md # Phase별 병렬 구현·독립 검증·PR 생성
   skills/sdd-workflow/
     SKILL.md                              # SDD 워크플로우 진입점 (단계 스킬을 순서대로 호출)
