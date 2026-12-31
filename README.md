@@ -193,6 +193,19 @@ $env:DOCS_HUNTER_MCP_URL = "https://example.com/mcp"
 local scope(`~/.claude.json`, 개인·현재 프로젝트)와 user scope(`~/.claude.json`, 개인·모든
 프로젝트)는 홈 디렉터리에 저장되므로 이 파일의 범위를 벗어난다.
 
+### SDD 작업별 문서
+
+`sdd-workflow`는 워크플로우마다 docs-hunter의 **작업별 문서**에 작업 하나를 만든다.
+사용할 에이전트에 `docs-hunter` MCP가 연결되어 있어야 하며, 대상 프로젝트의 문서 조회와 업로드 권한이 필요하다.
+Claude Code 외의 클라이언트는 [클라이언트 설정 안내](https://github.com/library-gdp/docs-hunter/blob/main/client-setup/SETUP.md)를 참고한다.
+
+- `docs-hunter://projects`에서 Git 저장소와 이름이 같은 프로젝트를 선택하거나 사용자가 지정한 프로젝트를 쓴다.
+- 작업명에는 `주문 취소 시 재고 복구`처럼 작업 내용만 적는다. 같은 이름으로 다시 실행해도 새 `runId`로 구별한다.
+- 각 단계가 문서를 접수하면 다음 단계가 원문을 읽는다. 테스트·리뷰·평가를 반복해도 같은 작업에 이력이 쌓인다.
+- 최종 `REPORT.md`는 작업 루트에 있으며 단계별 링크와 수행 기록을 담는다. 중단된 작업은 기존 `runId`로 이어 간다.
+
+[SDD 워크플로우와 문서 목록](.agent/skills/sdd-workflow/SKILL.md)에서 단계별 절차를 확인할 수 있다.
+
 ### 안전 동작
 
 - **실제 디렉터리·파일은 절대 덮어쓰지 않는다.** target이 링크가 아닌 실제 데이터면
@@ -328,7 +341,7 @@ AGENTS.md                                 # 모든 에이전트 공통 진입점
   skills/multi-agent-phase-workflow/SKILL.md # Phase별 병렬 구현·독립 검증·PR 생성
   skills/sdd-workflow/
     SKILL.md                              # SDD 워크플로우 진입점 (단계 스킬을 순서대로 호출)
-    scripts/timeline.mjs                  # 단계별 수행 시간·토큰 사용량 기록/집계
+    scripts/timeline.mjs                  # 단계별 시간·토큰 측정과 문서의 수행 기록 집계
   skills/sdd-<stage>/SKILL.md             # SDD 단계 스킬 8종 (explore ~ report)
   skills/conventional-commit/SKILL.md     # Conventional Commits 커밋 (sdd-report가 호출)
   commands/doc-sync.md                    # /doc-sync

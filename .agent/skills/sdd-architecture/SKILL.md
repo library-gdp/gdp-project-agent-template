@@ -1,26 +1,22 @@
 ---
 name: sdd-architecture
-description: SDD 워크플로우의 3단계(Architecture). 계획한 형상이 따를 소프트웨어 아키텍처, 데이터 아키텍처, mermaid 플로우차트를 대안 비교와 선택 근거와 함께 runs/<작업 디렉토리>/02.architecture/에 작성한다. sdd-workflow가 호출하거나, 구현 중 아키텍처 산출물을 수정해야 할 때, 사용자가 SDD 아키텍처 단계만 따로 요청할 때 사용한다.
+description: SDD의 세 번째 단계로 소프트웨어·데이터 설계와 흐름도를 docs-hunter에 올린다. sdd-workflow가 호출하거나 구현 중 설계 변경 또는 SDD 아키텍처 단계만 요청할 때 사용한다.
 ---
 
 # 3. Architecture
 
 실제로 구현될 형상이 어떤 아키텍처를 따르는지 정의하라. 영역마다 가능한 대안을 비교해 가장 합리적인 것을 고르고, 선택 근거를 산출물에 적어라. 이 단계에서는 코드를 수정하지 않는다.
 
-공통 규칙은 `sdd-workflow` 스킬을 따른다.
+먼저 [.agent/skills/sdd-workflow/SKILL.md](../sdd-workflow/SKILL.md)의 공통 규칙을 읽고 같은 `project`, `runId`, `taskName`으로 진행하라. 입력 문서는 해당 작업의 원문 리소스에서 읽는다.
 
 ## 입력
 
-- `$TASK_DIR/00.explore/EXPLORE.md`
-- `$TASK_DIR/01.plan/PLAN.md`, `ACCEPTANCE_CRITERIA.md`
+- `EXPLORE.md`, `PLAN.md`, `ACCEPTANCE_CRITERIA.md`
 - `docs/` 아래 이번 작업과 관련된 중앙 문서 (있으면 현재 아키텍처의 기준으로 읽는다)
 
 ## 절차
 
-1. `$TASK_DIR/02.architecture/`를 만들고 타임라인을 기록하라.
-   ```bash
-   node .agent/skills/sdd-workflow/scripts/timeline.mjs mark "$TASK_DIR" architecture - start
-   ```
+1. `architecture` 단계의 시작 시각을 기록하라.
 2. 입력 문서를 읽고, 이번 작업에서 아키텍처 결정이 필요한 영역을 뽑아라. 예: 모듈 구조와 계층, 의존 방향, 서비스 간 통신, 동시성·격리 모델, 오류 처리·재시도, 설정 주입, 배포 형태, 데이터 모델·저장소·마이그레이션.
 3. 영역마다 현실적인 대안을 2개 이상 떠올려 장단점을 비교하고 하나를 선택하라. 판단 기준은 인수 조건 충족, 기존 코드와의 일관성, `AGENTS.md` 제약(배포 경로, 런타임 등), 단순성, 변경 비용이다. 기존 구조를 유지하는 것이 최선이면 그것을 선택하고 이유를 적어라.
 4. 아래 템플릿으로 세 문서를 작성하라.
@@ -28,21 +24,13 @@ description: SDD 워크플로우의 3단계(Architecture). 계획한 형상이 �
    - `DATA_ARCHITECTURE.md`: 데이터 모델(엔티티, 필드, 관계), 저장소, 데이터 수명주기, 마이그레이션, 정합성·동시성 규칙. 이번 작업이 데이터를 건드리지 않으면 관련 데이터 구조의 현재 상태와 "변경 없음"을 적어라.
    - `FLOW_CHART.md`: 구현할 기능의 동작 흐름을 mermaid로 그려라. 정상 흐름과 주요 분기·오류 흐름을 포함하라. 필요하면 `sequenceDiagram`, `erDiagram`, `stateDiagram-v2`를 함께 쓴다.
 5. mermaid 문법을 점검하라. 노드 라벨에 괄호·따옴표·특수문자가 있으면 `A["라벨 (예)"]`처럼 따옴표로 감싸라.
-6. 타임라인을 기록하라.
-   ```bash
-   node .agent/skills/sdd-workflow/scripts/timeline.mjs mark "$TASK_DIR" architecture - end
-   ```
-7. 사용자에게 산출물 경로와 영역별 주요 결정을 한 줄씩 보고하라.
-
-## 중앙 문서와의 관계
-
-이 단계의 세 문서는 `runs/` 아래에 남는 **이번 작업의 기록**이다. 프로젝트 전체의 현재 아키텍처를 설명하는 중앙 문서가 `docs/`에 있으면 기준으로 읽기만 하라. SDD는 중앙 문서를 고치지 않는다.
+6. `["02.architecture"]`에 `upload_workflow_document`로 소프트웨어 설계, 데이터 설계, 흐름도를 각각 접수하라. 마지막 `FLOW_CHART.md`에 `architecture` 수행 기록을 포함하라.
+7. 사용자에게 문서 링크와 영역별 주요 결정을 한 줄씩 보고하라.
 
 ## 구현 중 아키텍처 수정
 
-Implementation 단계에서 아키텍처를 바꿔야 할 때 이 스킬의 문서를 수정한다. 이 수정은 **진행 중인 작업의 문서에만** 해당한다. 끝난 작업의 `runs/` 기록은 고치지 않는다.
-
-- 해당 문서의 본문을 새 결정에 맞게 고치고, 문서 끝 "변경 이력"에 날짜, iteration, 바뀐 내용, 이유를 추가하라.
+- 진행 중인 작업에서 변경할 문서의 최신 원문을 읽어 새 결정을 반영하라. "변경 이력"에 날짜, iteration, 변경 내용, 이유와 이전 문서 링크를 추가하라.
+- 기존 이력과 최초 수행 기록을 보존하고 변경된 문서 전문만 같은 작업·경로·제목에 새 `requestId`로 접수하라. 새 링크를 이후 단계에 전달하라. 이 시간은 Implementation에 포함한다.
 - `ACCEPTANCE_CRITERIA.md`는 어떤 경우에도 수정하지 않는다. 아키텍처 변경이 인수 조건을 충족할 수 없게 만든다면 변경하지 말고 사용자에게 알려라.
 
 ## SOFTWARE_ARCHITECTURE.md 템플릿

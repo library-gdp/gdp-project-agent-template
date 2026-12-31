@@ -1,145 +1,138 @@
 #!/usr/bin/env node
-// SDD 워크플로우 단계별 수행 시간·토큰 사용량 기록/집계 도구.
-//
-//   node timeline.mjs mark <taskDir> <stage> <iteration|-> <start|end>
-//     <taskDir>/.timeline.tsv 에 "시각, 세션 ID, 단계, iteration, 이벤트"를 한 줄 추가한다.
-//
-//   node timeline.mjs summary <taskDir>
-//     타임라인과 Claude Code 세션 transcript(서브에이전트 포함)를 대조해
-//     단계별 수행 시간과 토큰 사용량을 Markdown 표로 출력한다.
-
-import { appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
+// start → 시작 시각, end → 문서에 첨부할 수행 기록 한 줄, summary → 표준 입력의 JSON Lines를 집계한다.
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
-const STAGES = [
-	"explore",
-	"plan",
-	"architecture",
-	"implementation",
-	"test",
-	"review",
-	"verification_gate",
-	"report",
-];
-const OUTSIDE = "(단계 외)";
+const SINGLE = ["explore", "plan", "architecture", "report"];
+const REPEATED = ["implementation", "test", "review", "verification_gate"];
+const FIELDS = ["input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens"];
+const MODEL_NAME = /^[\w./:-]+$/;
+const [command, ...args] = process.argv.slice(2);
 
-const [command, taskDir, ...rest] = process.argv.slice(2);
-
-if (command === "mark") {
-	mark(taskDir, ...rest);
-} else if (command === "summary") {
-	summary(taskDir);
+if (command === "start" && args.length === 0) {
+	console.log(new Date().toISOString());
+} else if (command === "end" && args.length === 3) {
+	const [stage, iteration, start] = args;
+	const end = new Date().toISOString();
+	checkInterval({ stage, iteration, start, end });
+	console.log(JSON.stringify({ stage, iteration, start, end, usage: measure(start, end) }));
+} else if (command === "summary" && args.length === 0) {
+	summary(readRecords(readFileSync(0, "utf8")));
 } else {
-	fail(
-		"usage: timeline.mjs mark <taskDir> <stage> <iteration|-> <start|end>\n" +
-			"       timeline.mjs summary <taskDir>",
-	);
+	fail("usage: timeline.mjs start | end <stage> <1|2|3|-> <start-iso> | summary");
 }
 
-function mark(dir, stage, iteration, event) {
-	if (!dir || !existsSync(dir)) fail(`task 디렉토리가 없습니다: ${dir}`);
-	if (!STAGES.includes(stage)) fail(`알 수 없는 단계: ${stage} (허용: ${STAGES.join(", ")})`);
-	if (!/^(\d+|-)$/.test(iteration ?? "")) fail(`iteration은 숫자 또는 '-' 여야 합니다: ${iteration}`);
-	if (event !== "start" && event !== "end") fail(`이벤트는 start 또는 end 여야 합니다: ${event}`);
-	const session = process.env.CLAUDE_CODE_SESSION_ID ?? "unknown";
-	const line = [new Date().toISOString(), session, stage, iteration, event].join("\t");
-	appendFileSync(join(dir, ".timeline.tsv"), `${line}\n`);
-	console.log(line);
+function checkInterval({ stage, iteration, start, end }) {
+	const valid = SINGLE.includes(stage)
+		? iteration === "-"
+		: REPEATED.includes(stage) && ["1", "2", "3"].includes(iteration);
+	if (!valid) fail("단계와 iteration을 확인하세요.");
+	for (const value of [start, end]) {
+		if (typeof value !== "string" || !Number.isFinite(Date.parse(value)) || new Date(value).toISOString() !== value) {
+			fail("시각은 start 명령이 출력한 ISO 형식이어야 합니다.");
+		}
+	}
+	if (Date.parse(start) > Date.parse(end)) fail("종료 시각이 시작 시각보다 빠릅니다.");
 }
 
-function summary(dir) {
-	const file = join(dir ?? "", ".timeline.tsv");
-	if (!existsSync(file)) fail(`타임라인 파일이 없습니다: ${file}`);
-	const marks = readFileSync(file, "utf8")
-		.split("\n")
-		.filter(Boolean)
-		.map((l) => {
-			const [ts, session, stage, iteration, event] = l.split("\t");
-			return { t: Date.parse(ts), session, stage, iteration, event };
-		});
-	if (marks.length === 0) fail("타임라인이 비어 있습니다.");
-
-	const now = Date.now();
-	const windows = buildWindows(marks, now);
-	const begin = Math.min(...marks.map((m) => m.t));
-	const end = Math.max(...windows.map((w) => w.end));
-
-	const sessions = [...new Set(marks.map((m) => m.session))].filter((s) => s !== "unknown");
-	const messages = loadAssistantMessages(sessions).filter((m) => m.t >= begin && m.t <= end);
-
-	const usageByWindow = new Map();
-	const usageByModel = new Map();
-	const total = emptyUsage();
-	for (const msg of messages) {
-		const w = windows.find((x) => msg.t >= x.start && msg.t <= x.end);
-		const key = w ? w.key : OUTSIDE;
-		addUsage(getOrInit(usageByWindow, key), msg.usage);
-		addUsage(getOrInit(usageByModel, msg.model), msg.usage);
-		addUsage(total, msg.usage);
+// 외부 문서에서 세션 ID나 파일 경로를 받지 않는다. 현재 세션의 모델별 합계만 저장한다.
+function measure(start, end) {
+	const session = process.env.CLAUDE_CODE_SESSION_ID;
+	if (!session || !/^[\w-]+$/.test(session)) return null;
+	const byModel = new Map();
+	const from = Date.parse(start);
+	const until = Date.parse(end);
+	for (const msg of loadAssistantMessages(session)) {
+		if (msg.t >= from && msg.t < until) {
+			const model = MODEL_NAME.test(msg.model) ? msg.model : "unknown";
+			addUsage(getOrInit(byModel, model), msg.usage);
+		}
 	}
+	return byModel.size ? Object.fromEntries(byModel) : null;
+}
 
-	const out = [];
-	out.push(`- 시작: ${fmtTime(begin)}`);
-	out.push(`- 종료: ${fmtTime(end)}${windows.some((w) => w.open) ? " (종료 기록이 없는 단계는 집계 시점까지로 계산)" : ""}`);
-	out.push(`- 총 경과 시간: ${fmtDuration(end - begin)}`);
-	out.push(`- 집계 대상 세션: ${sessions.length > 0 ? sessions.join(", ") : "없음"}`);
-	out.push("");
-	out.push("### 단계별 수행 시간 및 토큰 사용량");
-	out.push("");
-	out.push("| 단계 | Iteration | 시작 | 종료 | 소요 시간 | Input | Cache 생성 | Cache 읽기 | Output | 합계 |");
-	out.push("|---|---|---|---|---|---:|---:|---:|---:|---:|");
-	for (const w of windows) {
-		const u = usageByWindow.get(w.key) ?? emptyUsage();
-		out.push(
-			`| ${w.stage} | ${w.iteration} | ${fmtTime(w.start)} | ${fmtTime(w.end)}${w.open ? " (미종료)" : ""} | ${fmtDuration(w.end - w.start)} | ${usageCells(u)} |`,
-		);
+function readRecords(input) {
+	const records = [];
+	const seen = new Set();
+	for (const line of input.split("\n")) {
+		if (!line.trim()) continue;
+		let record;
+		try {
+			record = JSON.parse(line);
+		} catch {
+			fail("수행 기록은 한 줄에 JSON 객체 하나씩 입력하세요.");
+		}
+		if (!record || typeof record !== "object") fail("수행 기록이 올바르지 않습니다.");
+		checkInterval(record);
+		if (record.usage !== null) {
+			if (!record.usage || typeof record.usage !== "object" || Array.isArray(record.usage)) {
+				fail("토큰 사용량이 올바르지 않습니다.");
+			}
+			for (const [model, counts] of Object.entries(record.usage)) {
+				if (!MODEL_NAME.test(model)) fail("모델 이름을 확인하세요.");
+				if (!FIELDS.every((field) => Number.isSafeInteger(counts?.[field]) && counts[field] >= 0)) {
+					fail("모델별 토큰 수를 확인하세요.");
+				}
+			}
+		}
+		const key = `${record.stage}#${record.iteration}`;
+		if (seen.has(key)) fail(`중복된 수행 기록: ${key}`);
+		seen.add(key);
+		records.push(record);
 	}
-	const outside = usageByWindow.get(OUTSIDE);
-	if (outside) out.push(`| ${OUTSIDE} | - | - | - | - | ${usageCells(outside)} |`);
+	if (!records.length) fail("수행 기록이 비어 있습니다.");
+	return records.sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+}
+
+function summary(records) {
+	const begin = Date.parse(records[0].start);
+	const end = Math.max(...records.map((r) => Date.parse(r.end)));
+	const byModel = new Map();
+	const total = {};
+	const out = [
+		`- 시작: ${fmtTime(begin)}`,
+		`- 종료: ${fmtTime(end)}`,
+		`- 총 경과 시간: ${fmtDuration(end - begin)}`,
+		"",
+		"### 단계별 수행 시간 및 토큰 사용량",
+		"",
+		"| 단계 | Iteration | 시작 | 종료 | 소요 시간 | Input | Cache 생성 | Cache 읽기 | Output | 합계 |",
+		"|---|---|---|---|---|---:|---:|---:|---:|---:|",
+	];
+	for (const r of records) {
+		const usage = {};
+		for (const [model, counts] of Object.entries(r.usage ?? {})) {
+			addUsage(usage, counts);
+			addUsage(getOrInit(byModel, model), counts);
+			addUsage(total, counts);
+		}
+		const elapsed = fmtDuration(Date.parse(r.end) - Date.parse(r.start));
+		out.push(`| ${r.stage} | ${r.iteration} | ${fmtTime(r.start)} | ${fmtTime(r.end)} | ${elapsed} | ${usageCells(usage)} |`);
+	}
 	out.push(`| **합계** | | | | ${fmtDuration(end - begin)} | ${usageCells(total)} |`);
-	out.push("");
-	out.push("### 모델별 토큰 사용량");
-	out.push("");
-	out.push("| 모델 | Input | Cache 생성 | Cache 읽기 | Output | 합계 |");
-	out.push("|---|---:|---:|---:|---:|---:|");
-	for (const [model, u] of usageByModel) out.push(`| ${model} | ${usageCells(u)} |`);
-	out.push("");
-	out.push(
-		"> 토큰은 Claude Code 세션 transcript의 assistant 메시지 usage를 message id 기준으로 중복 제거해 합산한 값이다. " +
-			"서브에이전트 사용량을 포함하며, 집계 명령 실행 이후의 사용량은 포함하지 않는다.",
-	);
+	if (byModel.size) {
+		out.push(
+			"", "### 모델별 토큰 사용량", "",
+			"| 모델 | Input | Cache 생성 | Cache 읽기 | Output | 합계 |",
+			"|---|---:|---:|---:|---:|---:|",
+		);
+		for (const [model, usage] of byModel) out.push(`| ${model} | ${usageCells(usage)} |`);
+	}
+	out.push("", "> 토큰은 측정된 Claude Code 단계와 해당 서브에이전트의 합계다. —는 미측정을 뜻한다.");
 	console.log(out.join("\n"));
 }
 
-// (stage, iteration) 쌍마다 첫 start부터 마지막 end까지를 하나의 구간으로 본다.
-function buildWindows(marks, now) {
-	const byKey = new Map();
-	for (const m of marks) {
-		const key = `${m.stage}#${m.iteration}`;
-		const w = byKey.get(key) ?? { key, stage: m.stage, iteration: m.iteration, start: null, end: null };
-		if (m.event === "start" && (w.start === null || m.t < w.start)) w.start = m.t;
-		if (m.event === "end" && (w.end === null || m.t > w.end)) w.end = m.t;
-		byKey.set(key, w);
-	}
-	return [...byKey.values()]
-		.filter((w) => w.start !== null)
-		.map((w) => ({ ...w, open: w.end === null, end: w.end ?? now }))
-		.sort((a, b) => a.start - b.start);
-}
-
-function loadAssistantMessages(sessions) {
+function loadAssistantMessages(sid) {
 	const root = join(process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude"), "projects");
 	if (!existsSync(root)) return [];
 	const files = [];
 	for (const project of readdirSync(root)) {
-		for (const sid of sessions) {
-			const main = join(root, project, `${sid}.jsonl`);
-			if (existsSync(main)) files.push(main);
-			const subDir = join(root, project, sid, "subagents");
-			if (existsSync(subDir)) {
-				for (const f of readdirSync(subDir)) if (f.endsWith(".jsonl")) files.push(join(subDir, f));
-			}
+		const main = join(root, project, `${sid}.jsonl`);
+		if (existsSync(main)) files.push(main);
+		const subDir = join(root, project, sid, "subagents");
+		if (existsSync(subDir)) {
+			for (const f of readdirSync(subDir)) if (f.endsWith(".jsonl")) files.push(join(subDir, f));
 		}
 	}
 	// 스트리밍 중 같은 메시지가 여러 레코드로 기록되므로 message id로 중복을 제거한다.
@@ -161,27 +154,19 @@ function loadAssistantMessages(sessions) {
 	return [...byId.values()];
 }
 
-function emptyUsage() {
-	return { input: 0, cacheCreate: 0, cacheRead: 0, output: 0 };
-}
-
-function addUsage(acc, u) {
-	acc.input += u.input_tokens ?? 0;
-	acc.cacheCreate += u.cache_creation_input_tokens ?? 0;
-	acc.cacheRead += u.cache_read_input_tokens ?? 0;
-	acc.output += u.output_tokens ?? 0;
+function addUsage(acc, usage) {
+	for (const field of FIELDS) acc[field] = (acc[field] ?? 0) + (usage[field] ?? 0);
 }
 
 function getOrInit(map, key) {
-	if (!map.has(key)) map.set(key, emptyUsage());
+	if (!map.has(key)) map.set(key, {});
 	return map.get(key);
 }
 
-function usageCells(u) {
-	const n = (x) => x.toLocaleString("en-US");
-	return [u.input, u.cacheCreate, u.cacheRead, u.output, u.input + u.cacheCreate + u.cacheRead + u.output]
-		.map(n)
-		.join(" | ");
+function usageCells(usage) {
+	if (!Object.keys(usage).length) return "— | — | — | — | —";
+	const counts = FIELDS.map((field) => usage[field]);
+	return [...counts, counts.reduce((a, b) => a + b)].map((n) => n.toLocaleString("en-US")).join(" | ");
 }
 
 function fmtTime(t) {

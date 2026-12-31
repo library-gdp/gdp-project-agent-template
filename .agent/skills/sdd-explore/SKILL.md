@@ -1,25 +1,22 @@
 ---
 name: sdd-explore
-description: SDD 워크플로우의 1단계(Explore / Analysis). 작업 요청과 요구사항을 정확히 이해하고, 작업에 필요한 파일만 골라 현재 프로젝트 상태를 파악해 runs/<작업 디렉토리>/00.explore/EXPLORE.md를 작성한다. sdd-workflow가 호출하거나, 사용자가 SDD 탐색·분석 단계만 따로 요청할 때 사용한다.
+description: SDD의 첫 단계로 요청과 프로젝트를 분석해 docs-hunter 작업에 EXPLORE.md를 올린다. sdd-workflow가 호출하거나 사용자가 SDD 탐색·분석만 요청할 때 사용한다.
 ---
 
 # 1. Explore / Analysis
 
 올바른 계획을 세울 수 있도록 요청 내용과 요구사항을 정확히 이해하고, 현재 프로젝트 형상을 파악하라. 이 단계에서는 코드를 수정하지 않는다.
 
-공통 규칙(작업 디렉토리 이름, 타임라인, 불변 규칙)은 `sdd-workflow` 스킬을 따른다.
+먼저 [.agent/skills/sdd-workflow/SKILL.md](../sdd-workflow/SKILL.md)의 공통 규칙을 읽고 같은 `project`, `runId`, `taskName`으로 진행하라. 입력 문서는 해당 작업의 원문 리소스에서 읽는다.
 
 ## 입력
 
 - 사용자의 작업 요청 원문
-- `$TASK_DIR` (없으면 `sdd-workflow`의 "0. 준비"를 먼저 수행하라)
+- 새 워크플로우이면 `sdd-workflow`의 준비 절차에서 정한 작업 정보
 
 ## 절차
 
-1. `$TASK_DIR/00.explore/`를 만들고 타임라인을 기록하라.
-   ```bash
-   node .agent/skills/sdd-workflow/scripts/timeline.mjs mark "$TASK_DIR" explore - start
-   ```
+1. `explore` 단계의 시작 시각을 기록하라.
 2. **요청 분석**: 요청 원문을 요구사항 단위로 쪼개라. 각 요구사항을 기능 요구사항과 비기능 요구사항(성능, 배포, 호환성 등)으로 분류하라.
 3. **프로젝트 규칙과 중앙 문서 확인**
    - `AGENTS.md`, `README.md` 등 프로젝트 지침 문서에서 이번 작업에 적용되는 제약만 추려라.
@@ -32,12 +29,8 @@ description: SDD 워크플로우의 1단계(Explore / Analysis). 작업 요청�
 5. **현재 상태 정리**: 관련 모듈의 역할, 데이터 구조, 설정·환경변수, 빌드·실행 방법, 기존 테스트 수단, 이번 작업이 영향을 줄 지점을 정리하라.
 6. **기준 커밋 기록**: `git rev-parse HEAD`, 현재 작업 브랜치, 작업 브랜치를 분기한 원점 브랜치를 기록하라. Review 단계는 이 커밋을 기준으로 diff를 보고, Report 단계는 분기 원점 브랜치를 PR base로 쓴다. 기존 브랜치에서 작업을 이어서 해 분기 원점이 없으면 "없음"으로 적어라.
 7. **모호점 처리**: 요구사항이 여러 방식으로 해석되고 그 선택이 계획을 바꾸면 사용자에게 질문하라. 합리적인 기본값이 있으면 가정으로 기록하고 넘어가라.
-8. `$TASK_DIR/00.explore/EXPLORE.md`를 아래 템플릿으로 작성하라.
-9. 타임라인을 기록하라.
-   ```bash
-   node .agent/skills/sdd-workflow/scripts/timeline.mjs mark "$TASK_DIR" explore - end
-   ```
-10. 사용자에게 산출물 경로와 핵심 내용(요구사항 수, 영향 범위, 가정·미확인 사항)을 짧게 보고하라.
+8. 아래 템플릿으로 `EXPLORE.md`를 작성하고 `explore` 수행 기록을 붙여 `["00.explore"]`에 `upload_workflow_document`로 접수하라.
+9. 사용자에게 문서 링크와 핵심 내용(요구사항 수, 영향 범위, 가정·미확인 사항)을 짧게 보고하라.
 
 ## EXPLORE.md 템플릿
 
@@ -49,7 +42,7 @@ description: SDD 워크플로우의 1단계(Explore / Analysis). 작업 요청�
 - 기준 커밋: `<sha>`
 
 ## 1. 작업 요청
-<요청 원문을 그대로 인용하거나 핵심을 요약>
+<민감한 정보를 제외하고 요청의 핵심을 요약>
 
 ## 2. 요구사항
 | ID | 구분 | 요구사항 | 출처 |
