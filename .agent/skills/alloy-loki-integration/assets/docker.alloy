@@ -4,8 +4,8 @@ discovery.docker "app" {
 	filter {
 		name   = "label"
 		values = [
-			"com.docker.compose.project=" + sys.env("LOG_PROJECT"),
-			"com.docker.compose.service=" + sys.env("LOG_SERVICE_NAME"),
+			"com.docker.compose.project=" + sys.env("DOCKER_PROJECT"),
+			"com.docker.compose.service=" + sys.env("DOCKER_SERVICE"),
 		]
 	}
 }

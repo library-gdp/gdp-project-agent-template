@@ -1,6 +1,6 @@
 services:
   alloy:
-    image: grafana/alloy:v1.23.0
+    image: ${ALLOY_IMAGE:-grafana/alloy:v1.23.0}
     restart: unless-stopped
     command:
       - run
@@ -14,16 +14,20 @@ services:
       LOG_PROJECT: ${LOG_PROJECT:?LOG_PROJECT is required}
       LOG_SERVICE_NAME: ${LOG_SERVICE_NAME:?LOG_SERVICE_NAME is required}
       LOG_HOST: ${LOG_HOST:?LOG_HOST is required}
+      LOG_FILE: ${LOG_FILE:-app.log}
+      LOG_TAIL_FROM_END: ${LOG_TAIL_FROM_END:-true}
+      DOCKER_PROJECT: ${DOCKER_PROJECT:-${LOG_PROJECT}}
+      DOCKER_SERVICE: ${DOCKER_SERVICE:-${LOG_SERVICE_NAME}}
     secrets:
       - push-password
     volumes:
       - ./config.alloy:/etc/alloy/config.alloy:ro
-      - ./logs:/var/log/app:ro
+      - "${LOG_DIR:-./logs}:/var/log/app:ro"
       - alloy-data:/var/lib/alloy/data
 
 secrets:
   push-password:
-    file: ./secrets/push-password
+    file: ${PUSH_PASSWORD_FILE:-./secrets/push-password}
 
 volumes:
   alloy-data:
