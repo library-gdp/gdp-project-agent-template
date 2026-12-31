@@ -148,12 +148,33 @@ MCP는 다른 리소스와 다르다. Claude Code의 project-scoped MCP 설정�
 정본은 **`.agent/mcp.json`** 단일 파일이고, Claude Code의 `.mcp.json` 형식을 그대로
 사용하므로 변환 없이 파일 단위로 링크한다. 서버를 추가할 때는 이 파일만 수정한다.
 
+템플릿에는 문서 검색·업로드와 렌더링 상태 조회를 위한 `docs-hunter`가 기본으로 등록되어 있다.
+setup에서 Claude Code를 선택한 뒤, Claude Code를 실행할 셸에서 `DOCS_HUNTER_MCP_URL`에
+`/mcp`를 포함한 서버 주소를 설정한다. 아래 예시의 주소는 실제 서버 주소로 바꾼다.
+
+**Linux / macOS**
+
+```bash
+export DOCS_HUNTER_MCP_URL="https://example.com/mcp"
+```
+
+**Windows PowerShell**
+
+```powershell
+$env:DOCS_HUNTER_MCP_URL = "https://example.com/mcp"
+```
+
+서버 주소에는 기본값이 없다. [환경변수](https://code.claude.com/docs/en/mcp#environment-variable-expansion-in-mcp-json)를
+설정하지 않으면 `claude mcp list`에 누락 경고가 표시되고 `docs-hunter`에 연결할 수 없다.
+
+기본 설정에 stdio 서버를 추가한 예시다.
+
 ```json
 {
   "mcpServers": {
-    "example-http": {
+    "docs-hunter": {
       "type": "http",
-      "url": "https://example.com/mcp"
+      "url": "${DOCS_HUNTER_MCP_URL}"
     },
     "example-stdio": {
       "type": "stdio",
@@ -164,9 +185,6 @@ MCP는 다른 리소스와 다르다. Claude Code의 project-scoped MCP 설정�
   }
 }
 ```
-
-템플릿에는 서버가 없는 빈 상태(`{"mcpServers": {}}`)로 들어 있다. 유효한 JSON이므로
-링크는 항상 생성되며, 서버가 등록될 때까지 Claude Code에 아무 영향이 없다.
 
 `claude mcp add --scope project`로 서버를 추가하면 `.mcp.json`에 쓰는데, 그 경로가 링크라
 결과적으로 `.agent/mcp.json`에 기록된다. 의도된 동작이다. Windows에서 hard link로 연결된
@@ -314,7 +332,7 @@ AGENTS.md                                 # 모든 에이전트 공통 진입점
   skills/sdd-<stage>/SKILL.md             # SDD 단계 스킬 8종 (explore ~ report)
   skills/conventional-commit/SKILL.md     # Conventional Commits 커밋 (sdd-report가 호출)
   commands/doc-sync.md                    # /doc-sync
-  mcp.json                                # MCP 설정 정본 (빈 상태로 포함)
+  mcp.json                                # MCP 설정 정본 (docs-hunter 기본 등록)
   guardrails/
     protected-branches                    # 보호 브랜치 목록 정본
     claude-settings.json                  # 생성됨: Claude Code permission
