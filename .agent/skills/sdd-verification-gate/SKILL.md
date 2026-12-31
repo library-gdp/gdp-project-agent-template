@@ -35,7 +35,7 @@ Review 결과를 바탕으로 작업 결과를 인수 조건 기준으로 검증
    - **최대 iteration 초과 통과**: 불합격이고 N = 3. 더 반복하지 않고 Report 단계로 넘어가며, 미충족 AC를 Report와 PR에 명시한다.
 4. **재시도**이면 다음 iteration의 Implementation이 바로 작업할 수 있도록 피드백을 작성하라. 피드백 항목마다 관련 AC·발견 사항 ID, 문제, 원인, 수정 방향, 관련 파일을 적고, 우선순위대로 나열하라. 인수 조건 밖의 작업을 요구하지 마라.
 5. 아래 템플릿으로 `EVALUATION.md`를 작성하라. 이전 판정이 있으면 "Iteration 이력" 표를 이어받고 이번 행을 추가하라. 이번 N의 평가, 근거가 된 리뷰와 테스트 링크, 필요하면 이전 평가 링크를 넣어라.
-6. `verification_gate` 수행 기록을 붙여 `["06.verification_gate", "iteration-N"]`에 `upload_workflow_document`로 접수하라. 접수 확인 후에만 다음 단계로 진행하라.
+6. `verification_gate` 수행 기록을 붙여라. `upload_workflow_document`에 `directoryPath: ["06.verification_gate", "iteration-N"]`을 지정해 `EVALUATION.md`를 접수하라. 접수 확인 후에만 다음 단계로 진행하라.
 7. 사용자에게 문서 링크, 판정 결과, 미충족 AC, 다음 행동(Report 진행 또는 iteration N+1 시작)을 보고하라. `sdd-workflow`에서 호출되었으면 판정에 따라 다음 단계로 진행한다.
 
 ## EVALUATION.md 템플릿

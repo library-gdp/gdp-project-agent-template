@@ -46,7 +46,7 @@ description: SDD의 여섯 번째 단계로 인수 조건, 테스트 증거, 코
    - **차단**: 인수 조건 미충족, 테스트 실패, 규칙 위반, 정확성 버그. 다음 iteration에서 반드시 고쳐야 한다.
    - **권고**: 인수 조건은 충족하지만 고치는 것이 좋은 문제.
    - **참고**: 기록만 해 둘 사항.
-8. 아래 템플릿에 이번 N의 결과와 `TEST_REPORT.md` 링크를 작성하라. `review` 수행 기록을 붙여 `["05.review", "iteration-N"]`에 `REVIEW.md`를 `upload_workflow_document`로 접수하라.
+8. 아래 템플릿에 이번 N의 결과와 `TEST_REPORT.md` 링크를 작성하고 `review` 수행 기록을 붙여라. `upload_workflow_document`에 `directoryPath: ["05.review", "iteration-N"]`을 지정해 `REVIEW.md`를 접수하라.
 9. 사용자에게 문서 링크, AC 충족 개수, 차단·권고 발견 사항 개수와 핵심 내용을 보고하라.
 
 ## REVIEW.md 템플릿

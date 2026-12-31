@@ -24,13 +24,13 @@ description: SDD의 세 번째 단계로 소프트웨어·데이터 설계와 �
    - `DATA_ARCHITECTURE.md`: 데이터 모델(엔티티, 필드, 관계), 저장소, 데이터 수명주기, 마이그레이션, 정합성·동시성 규칙. 이번 작업이 데이터를 건드리지 않으면 관련 데이터 구조의 현재 상태와 "변경 없음"을 적어라.
    - `FLOW_CHART.md`: 구현할 기능의 동작 흐름을 mermaid로 그려라. 정상 흐름과 주요 분기·오류 흐름을 포함하라. 필요하면 `sequenceDiagram`, `erDiagram`, `stateDiagram-v2`를 함께 쓴다.
 5. mermaid 문법을 점검하라. 노드 라벨에 괄호·따옴표·특수문자가 있으면 `A["라벨 (예)"]`처럼 따옴표로 감싸라.
-6. `["02.architecture"]`에 `upload_workflow_document`로 소프트웨어 설계, 데이터 설계, 흐름도를 각각 접수하라. 마지막 `FLOW_CHART.md`에 `architecture` 수행 기록을 포함하라.
+6. 소프트웨어 설계, 데이터 설계, 흐름도를 `upload_workflow_document`로 각각 접수하라. 세 호출 모두 `directoryPath: ["02.architecture"]`를 지정하라. 마지막 `FLOW_CHART.md`에 `architecture` 수행 기록을 포함하라.
 7. 사용자에게 문서 링크와 영역별 주요 결정을 한 줄씩 보고하라.
 
 ## 구현 중 아키텍처 수정
 
 - 진행 중인 작업에서 변경할 문서의 최신 원문을 읽어 새 결정을 반영하라. "변경 이력"에 날짜, iteration, 변경 내용, 이유와 이전 문서 링크를 추가하라.
-- 기존 이력과 최초 수행 기록을 보존하고 변경된 문서 전문만 같은 작업·경로·제목에 새 `requestId`로 접수하라. 새 링크를 이후 단계에 전달하라. 이 시간은 Implementation에 포함한다.
+- 기존 이력과 최초 수행 기록을 보존하고 변경된 문서 전문만 같은 작업에 새 `requestId`로 접수하라. `directoryPath: ["02.architecture"]`와 원래 제목을 유지하라. 새 링크를 이후 단계에 전달하라. 이 시간은 Implementation에 포함한다.
 - `ACCEPTANCE_CRITERIA.md`는 어떤 경우에도 수정하지 않는다. 아키텍처 변경이 인수 조건을 충족할 수 없게 만든다면 변경하지 말고 사용자에게 알려라.
 
 ## SOFTWARE_ARCHITECTURE.md 템플릿

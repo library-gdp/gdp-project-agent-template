@@ -17,8 +17,10 @@ description: 사용자가 Spec Driven Development(SDD), SDD 워크플로우, 스
 
 ## 단계별 문서
 
-`directoryPath`는 docs-hunter 작업 안의 디렉터리명 배열이다. 작업명과 ID는 경로에 넣지 않는다.
-`N`은 현재 iteration 번호(1~3)로 치환한다. `title`은 아래 문서명을 그대로 쓴다. 각 단계의 마지막 문서에 수행 기록을 넣는다.
+`project`와 `runId`가 작업 루트를 정한다. **모든 `upload_workflow_document` 호출에 아래 표의 `directoryPath`를 명시한다.**
+업로드할 때 `directoryPath`를 생략하거나 빈 배열을 보내면 문서가 루트에 놓인다. 첫 요소는 반드시 단계 디렉터리명으로 지정한다.
+`taskName`과 `runId`는 경로에 넣지 않는다. 문서명은 `title`에만 넣는다.
+`N`은 현재 iteration 번호(1~3)로 치환한다. 각 단계의 마지막 문서에 수행 기록을 넣는다.
 
 | 단계 스킬 | 타임라인 단계 | `directoryPath` | `title` (접수 순서) |
 |---|---|---|---|
@@ -29,7 +31,7 @@ description: 사용자가 Spec Driven Development(SDD), SDD 워크플로우, 스
 | `sdd-test` | `test` | `["04.test", "iteration-N"]` | `TEST_REPORT.md` |
 | `sdd-review` | `review` | `["05.review", "iteration-N"]` | `REVIEW.md` |
 | `sdd-verification-gate` | `verification_gate` | `["06.verification_gate", "iteration-N"]` | `EVALUATION.md` |
-| `sdd-report` | `report` | `[]` | `REPORT.md` |
+| `sdd-report` | `report` | `["07.report"]` | `REPORT.md` |
 
 ## docs-hunter 공통 규칙
 
@@ -53,7 +55,8 @@ description: 사용자가 Spec Driven Development(SDD), SDD 워크플로우, 스
 
 - 문서마다 새 `requestId`(UUID)를 발급한다. 새 iteration과 설계 변경도 별도 문서다. 같은 제목·경로에 새 요청을 보내도 이전 문서는 남는다.
 - 응답을 잃으면 **동일한 요청 ID와 동일한 입력 전체**로 재전송한다. 충돌하거나 입력을 복원할 수 없으면 목록과 원문을 먼저 대조하고 중복 접수하지 않는다.
-- 응답의 `kind`가 `workflow`이고 `projectId`, `runId`, `taskName`, `directoryPath`가 일치하는지 확인한다. `documentId`, `versionId`, `url`을 다음 단계에 전달한다. 접수 직후 원문을 읽을 수 있으므로 HTML 렌더링을 기다리지 않는다. 문서 간 링크와 사용자 보고에는 응답의 고정 `url`을 사용한다.
+- 응답의 `kind`가 `workflow`이고 `projectId`, `runId`, `taskName`이 이번 작업과 일치하는지 확인한다. 응답의 `directoryPath`를 단계별 표와 대조한다. 경로가 다르면 새 문서를 중복 접수하지 말고 실제 경로와 기대 경로를 보고한다.
+- 확인한 `documentId`, `versionId`, `url`을 다음 단계에 전달한다. 접수 직후 원문을 읽을 수 있으므로 HTML 렌더링을 기다리지 않는다. 문서 간 링크와 사용자 보고에는 응답의 고정 `url`을 사용한다.
 - MCP 연결·권한·접수 오류가 지속되면 실패한 문서와 재개할 작업 ID를 알리고 해당 단계에서 멈춘다. 필수 문서를 모두 접수해야 다음 단계로 간다. SDD 문서를 로컬 파일이나 일반 문서로 대신 저장하지 않는다.
 - 원문, 증거, 설정에서 비밀값과 개인정보를 가린다. 프로젝트 중앙 문서(`docs/`)는 현재 상태를 파악할 때만 읽는다. 중앙 문서를 만들거나 고치지 않는다. 다른 작업이나 완료된 작업에 문서를 추가하지 않는다.
 
@@ -83,4 +86,4 @@ description: 사용자가 Spec Driven Development(SDD), SDD 워크플로우, 스
 1. 준비 1번으로 프로젝트를 선택하고 `list_workflow_runs({project})`로 기존 `runId`와 `taskName`을 확인한다. 사용자가 준 ID를 우선한다. 동명 작업 등 후보가 여럿이면 `lastReceivedAt`과 ID를 보여 주고 확인한다. 첫 문서가 아직 접수되지 않았다면 기존 식별자로 첫 접수부터 이어 간다. 새 ID를 발급하지 않는다.
 2. 작업이 생성되어 있다면 위 조회 절차로 원문과 수행 기록을 읽는다. `EXPLORE.md`의 브랜치·기준 커밋과 현재 작업 트리를 대조하고, 계획과 인수 조건을 복원한다. 여러 문서 중 일부만 접수됐다면 기존 문서와 사용자 확인을 보존하고 누락분만 이어서 작성한다.
 3. 마지막 `EVALUATION.md`가 재시도이면 다음 N으로, 통과이면 Report로 간다. 더 진행한 기록이 있다면 그 N의 첫 누락 문서부터 이어 간다. `TEST_REPORT.md`까지 있으면 Review, `REVIEW.md`까지 있으면 Gate가 다음 단계다. Test 접수 전 중단됐다면 코드 변경과 구현 완료 여부를 먼저 점검한다. 복구할 수 없는 측정값은 미측정으로 보고한다.
-4. `REPORT.md`까지 있으면 문서를 다시 올리지 않는다. 커밋·원격 브랜치·PR 상태를 확인해 남은 절차만 진행한다.
+4. `07.report/REPORT.md`까지 있으면 문서를 다시 올리지 않는다. 커밋·원격 브랜치·PR 상태를 확인해 남은 절차만 진행한다.

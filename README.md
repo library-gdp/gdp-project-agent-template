@@ -201,8 +201,27 @@ Claude Code 외의 클라이언트는 [클라이언트 설정 안내](https://gi
 
 - `docs-hunter://projects`에서 Git 저장소와 이름이 같은 프로젝트를 선택하거나 사용자가 지정한 프로젝트를 쓴다.
 - 작업명에는 `주문 취소 시 재고 복구`처럼 작업 내용만 적는다. 같은 이름으로 다시 실행해도 새 `runId`로 구별한다.
-- 각 단계가 문서를 접수하면 다음 단계가 원문을 읽는다. 테스트·리뷰·평가를 반복해도 같은 작업에 이력이 쌓인다.
-- 최종 `REPORT.md`는 작업 루트에 있으며 단계별 링크와 수행 기록을 담는다. 중단된 작업은 기존 `runId`로 이어 간다.
+- 각 문서는 같은 작업 아래의 단계별 디렉터리에 저장한다. 테스트·리뷰·평가는 회차별 하위 디렉터리에 보관한다.
+- 최종 `07.report/REPORT.md`에 단계별 링크와 수행 기록이 담긴다. 중단된 작업은 기존 `runId`로 이어 간다.
+
+```text
+주문 취소 시 재고 복구
+├── 00.explore/EXPLORE.md
+├── 01.plan/
+│   ├── ACCEPTANCE_CRITERIA.md
+│   ├── ACCEPTANCE_TEST_PLAN.md
+│   └── PLAN.md
+├── 02.architecture/
+│   ├── SOFTWARE_ARCHITECTURE.md
+│   ├── DATA_ARCHITECTURE.md
+│   └── FLOW_CHART.md
+├── 04.test/iteration-1/TEST_REPORT.md
+├── 05.review/iteration-1/REVIEW.md
+├── 06.verification_gate/iteration-1/EVALUATION.md
+└── 07.report/REPORT.md
+```
+
+구현 단계(`03.implementation`)의 산출물은 코드다. 별도 문서 없이 해당 회차의 테스트 보고서에 구현 수행 기록을 포함한다.
 
 [SDD 워크플로우와 문서 목록](.agent/skills/sdd-workflow/SKILL.md)에서 단계별 절차를 확인할 수 있다.
 
