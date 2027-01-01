@@ -1,24 +1,21 @@
 ---
 name: sdd-plan
-description: SDD 워크플로우의 2단계(Plan). EXPLORE.md를 바탕으로 순서가 있는 단위 작업 계획(PLAN.md), 검증 가능한 인수 조건(ACCEPTANCE_CRITERIA.md), 인수 테스트 계획(ACCEPTANCE_TEST_PLAN.md)을 runs/<작업 디렉토리>/01.plan/에 작성한다. sdd-workflow가 호출하거나, 사용자가 SDD 계획 단계만 따로 요청할 때 사용한다.
+description: SDD 두 번째 단계로 요구사항별 인수 조건과 인수 테스트, 단위 작업을 정의하고 추적 관계를 검증한다. sdd-workflow가 호출하거나 사용자가 SDD 계획만 요청할 때 사용한다.
 ---
 
 # 2. Plan
 
 Explore 단계에서 파악한 요구사항과 프로젝트 상태를 바탕으로 작업 계획을 세워라. 이 계획을 모두 이행하면 요구사항이 모두 충족되어야 한다. 이 단계에서는 코드를 수정하지 않는다.
 
-공통 규칙은 `sdd-workflow` 스킬을 따른다.
+[sdd-workflow](../sdd-workflow/SKILL.md)의 단계별 경로와 공통 규칙을 따른다. 작업별 문서는 [document-storage](../document-storage/SKILL.md)를 통해 같은 작업에서 읽고 저장한다.
 
 ## 입력
 
-- `$TASK_DIR/00.explore/EXPLORE.md`
+- `EXPLORE.md`
 
 ## 절차
 
-1. `$TASK_DIR/01.plan/`을 만들고 타임라인을 기록하라.
-   ```bash
-   node .agent/skills/sdd-workflow/scripts/timeline.mjs mark "$TASK_DIR" plan - start
-   ```
+1. `plan` 단계의 시작 시각을 기록하라.
 2. `EXPLORE.md`를 읽어라. 계획에 필요한 사실이 빠져 있으면 해당 파일만 추가로 확인하라.
 3. **인수 조건 정의** — `ACCEPTANCE_CRITERIA.md`
    - EXPLORE.md의 요구사항(R-xx)마다 하나 이상의 인수 조건(AC-xx)을 만들어라.
@@ -36,16 +33,12 @@ Explore 단계에서 파악한 요구사항과 프로젝트 상태를 바탕으�
    - 단위 작업마다 변경 대상(파일·모듈), 할 일, 완료 기준, 관련 AC를 적어라.
    - 단위 작업의 완료 기준을 모두 채우면 모든 AC가 충족되어야 한다. AC 추적표로 확인하라.
    - 선행 관계가 있으면 순서에 반영하고, 위험 요소와 대응을 적어라.
-6. 인수 조건 문서의 해시를 기록하라. Review 단계가 이 해시로 문서가 바뀌지 않았는지 확인한다.
-   ```bash
-   sha256sum "$TASK_DIR/01.plan/ACCEPTANCE_CRITERIA.md" > "$TASK_DIR/01.plan/.acceptance_criteria.sha256"
-   ```
-7. 타임라인을 기록하라.
-   ```bash
-   node .agent/skills/sdd-workflow/scripts/timeline.mjs mark "$TASK_DIR" plan - end
-   ```
-8. 사용자에게 산출물 경로, 단위 작업 수, 인수 조건 목록(ID와 한 줄 요약)을 보고하라. `sdd-workflow`에서 호출된 경우 이어서 인수 조건 확인 체크포인트를 진행한다.
-9. 체크포인트에서 사용자가 인수 조건 수정을 요청하면 세 문서를 함께 고쳐 추적 관계를 유지하고, 6번 명령을 다시 실행해 해시를 다시 기록하라. 체크포인트가 끝난 뒤에는 인수 조건을 수정하지 않는다.
+6. **확인** — 사용자에게 단위 작업 수와 인수 조건 목록(ID와 한 줄 요약)을 보여 주고 확인을 받아라. 사용자가 처음부터 확인 생략을 지시했다면 바로 확정하라. 수정 요청은 세 초안에 함께 반영한 뒤 다시 확인한다.
+7. 확정한 세 문서를 `01.plan/`에 다음 순서로 저장하라.
+   - `ACCEPTANCE_CRITERIA.md`를 먼저 저장하라. 같은 작업에서 확정한 인수 조건은 바꾸지 않는다.
+   - `ACCEPTANCE_TEST_PLAN.md`에는 확정한 인수 조건의 고정 링크를 넣어라.
+   - `PLAN.md`에는 확정한 인수 조건의 문서 ID와 버전 ID, 두 문서의 고정 링크와 `plan` 수행 기록을 넣어라.
+8. 세 문서 링크를 보고하라. 이후 단계는 `PLAN.md`에 고정된 인수 조건을 기준으로 삼는다.
 
 ## ACCEPTANCE_CRITERIA.md 템플릿
 
@@ -74,12 +67,13 @@ Explore 단계에서 파악한 요구사항과 프로젝트 상태를 바탕으�
 ```markdown
 # ACCEPTANCE TEST PLAN — <작업 제목>
 
+- [확정 인수 조건](<인수 조건 url>)
 - 작성: <YYYY-MM-DD HH:MM>
 
 ## 테스트 환경
 - 실행 경로: <Host OS / Docker>
 - 필요 서비스: <DB, 외부 API 등>
-- 환경변수: <테스트에 쓰는 값>
+- 환경변수: <이름과 설정 방법, 비밀값 제외>
 - 증거 형태: <스크린샷 / 명령 출력 / 로그 / DB 조회 결과>
 
 ## 테스트 케이스
@@ -102,6 +96,8 @@ Explore 단계에서 파악한 요구사항과 프로젝트 상태를 바탕으�
 ```markdown
 # PLAN — <작업 제목>
 
+- [확정 인수 조건](<인수 조건 url>) (문서 ID `<문서 ID>`, 버전 ID `<버전 ID>`)
+- [인수 테스트 계획](<테스트 계획 url>)
 - 작성: <YYYY-MM-DD HH:MM>
 
 ## 목표

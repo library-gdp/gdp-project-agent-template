@@ -21,6 +21,3 @@
 /.codex/rules/guardrails.rules
 
 .idea
-
-# SDD workflow run records; local to each developer.
-/runs/
