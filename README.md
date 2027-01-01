@@ -7,7 +7,10 @@
 
 ## Setup
 
-클론 직후 한 번 실행한다. 어느 디렉터리에서 실행해도 동작한다.
+템플릿으로 새 프로젝트를 만들면 먼저 루트 [project.json](project.json)의 `name`을 해당 프로젝트 이름으로 바꾼다.
+문서 저장소에서 이 값을 그대로 사용하므로 등록된 이름과 대소문자까지 일치해야 한다.
+
+클론 직후 링크 설정 스크립트를 한 번 실행한다. 어느 디렉터리에서 실행해도 동작한다.
 
 **Linux / macOS**
 
@@ -193,16 +196,23 @@ $env:DOCS_HUNTER_MCP_URL = "https://example.com/mcp"
 local scope(`~/.claude.json`, 개인·현재 프로젝트)와 user scope(`~/.claude.json`, 개인·모든
 프로젝트)는 홈 디렉터리에 저장되므로 이 파일의 범위를 벗어난다.
 
-### SDD 작업별 문서
+### 문서 저장소
 
-`sdd-workflow`는 워크플로우마다 docs-hunter의 **작업별 문서**에 작업 하나를 만든다.
-사용할 에이전트에 `docs-hunter` MCP가 연결되어 있어야 하며, 대상 프로젝트의 문서 조회와 업로드 권한이 필요하다.
+[document-storage](.agent/skills/document-storage/SKILL.md)는 프로젝트의 현재 상태를 설명하는 **일반 문서**와
+한 번의 실행을 기록하는 **작업별 문서**를 구분한다. 일반 문서는 Git 경로별로 버전을 관리하고 작업별 문서는 실행별로 묶는다.
+
+이 템플릿은 [docs-hunter 사용 지침](.agent/skills/document-storage/references/docs-hunter.md)에 따라
+[project.json](project.json)의 `name`으로 프로젝트를 확인한다. 일치하는 프로젝트가 없으면 다른 프로젝트에 저장하지 않는다.
+저장소를 사용하려면 에이전트에 `docs-hunter` MCP를 연결하고 대상 프로젝트의 조회·업로드 권한을 갖춰야 한다.
 Claude Code 외의 클라이언트는 [클라이언트 설정 안내](https://github.com/library-gdp/docs-hunter/blob/main/client-setup/SETUP.md)를 참고한다.
 
-- `docs-hunter://projects`에서 Git 저장소와 이름이 같은 프로젝트를 선택하거나 사용자가 지정한 프로젝트를 쓴다.
-- 작업명에는 `주문 취소 시 재고 복구`처럼 작업 내용만 적는다. 같은 이름으로 다시 실행해도 새 `runId`로 구별한다.
+### SDD 작업별 문서
+
+`sdd-workflow`는 단계별 산출물과 검증 절차를 정의하고 문서 저장과 조회는 `document-storage`에 맡긴다.
+
+- 한 워크플로우를 한 작업으로 묶는다. 작업명에는 `주문 취소 시 재고 복구`처럼 작업 내용만 적는다. 같은 이름의 새 실행은 별도 작업 ID로 구별한다.
 - 각 문서는 같은 작업 아래의 단계별 디렉터리에 저장한다. 테스트·리뷰·평가는 회차별 하위 디렉터리에 보관한다.
-- 최종 `07.report/REPORT.md`에 단계별 링크와 수행 기록이 담긴다. 중단된 작업은 기존 `runId`로 이어 간다.
+- 최종 `07.report/REPORT.md`에 단계별 링크와 수행 기록이 담긴다. 중단된 작업은 기존 작업 ID로 이어 간다.
 
 ```text
 주문 취소 시 재고 복구
@@ -350,7 +360,11 @@ Claude Code에서는 deny rule에 더해 `PreToolUse` 훅이 명령을 파싱해
 
 ```text
 AGENTS.md                                 # 모든 에이전트 공통 진입점 (committed)
+project.json                              # 프로젝트 이름의 정본 (name)
 .agent/                                   # 벤더 중립 정본 (committed)
+  skills/document-storage/
+    SKILL.md                              # 일반 문서와 작업별 문서의 저장·조회
+    references/docs-hunter.md             # 프로젝트 이름 확인 및 MCP 사용 절차
   skills/project-documentation/
     SKILL.md                              # 문서화 Rule 정본
     references/document-types.md          # 문서 9종별 판정 기준

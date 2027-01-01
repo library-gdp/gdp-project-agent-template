@@ -1,13 +1,13 @@
 ---
 name: sdd-plan
-description: SDD의 두 번째 단계로 EXPLORE.md에서 구현 계획, 인수 조건과 테스트 계획을 도출해 docs-hunter에 올린다. sdd-workflow가 호출하거나 사용자가 SDD 계획만 요청할 때 사용한다.
+description: SDD 두 번째 단계로 요구사항별 인수 조건과 인수 테스트, 단위 작업을 정의하고 추적 관계를 검증한다. sdd-workflow가 호출하거나 사용자가 SDD 계획만 요청할 때 사용한다.
 ---
 
 # 2. Plan
 
 Explore 단계에서 파악한 요구사항과 프로젝트 상태를 바탕으로 작업 계획을 세워라. 이 계획을 모두 이행하면 요구사항이 모두 충족되어야 한다. 이 단계에서는 코드를 수정하지 않는다.
 
-먼저 [.agent/skills/sdd-workflow/SKILL.md](../sdd-workflow/SKILL.md)의 공통 규칙을 읽고 같은 `project`, `runId`, `taskName`으로 진행하라. 입력 문서는 해당 작업의 원문 리소스에서 읽는다.
+[sdd-workflow](../sdd-workflow/SKILL.md)의 단계별 경로와 공통 규칙을 따른다. 작업별 문서는 [document-storage](../document-storage/SKILL.md)를 통해 같은 작업에서 읽고 저장한다.
 
 ## 입력
 
@@ -34,10 +34,10 @@ Explore 단계에서 파악한 요구사항과 프로젝트 상태를 바탕으�
    - 단위 작업의 완료 기준을 모두 채우면 모든 AC가 충족되어야 한다. AC 추적표로 확인하라.
    - 선행 관계가 있으면 순서에 반영하고, 위험 요소와 대응을 적어라.
 6. **확인** — 사용자에게 단위 작업 수와 인수 조건 목록(ID와 한 줄 요약)을 보여 주고 확인을 받아라. 사용자가 처음부터 확인 생략을 지시했다면 바로 확정하라. 수정 요청은 세 초안에 함께 반영한 뒤 다시 확인한다.
-7. 확정한 세 문서를 `upload_workflow_document`로 각각 접수하라. 세 호출 모두 `directoryPath: ["01.plan"]`을 지정하라.
-   - `ACCEPTANCE_CRITERIA.md`를 먼저 접수하라. 이 작업에서는 한 번만 확정하며 이후 재작성하지 않는다.
-   - `ACCEPTANCE_TEST_PLAN.md`에 확정한 인수 조건의 `url`을 넣고 접수하라.
-   - `PLAN.md`에 인수 조건의 `documentId`, `versionId`와 두 문서의 링크를 기록하라. `plan` 수행 기록을 추가한 뒤 접수하라.
+7. 확정한 세 문서를 `01.plan/`에 다음 순서로 저장하라.
+   - `ACCEPTANCE_CRITERIA.md`를 먼저 저장하라. 같은 작업에서 확정한 인수 조건은 바꾸지 않는다.
+   - `ACCEPTANCE_TEST_PLAN.md`에는 확정한 인수 조건의 고정 링크를 넣어라.
+   - `PLAN.md`에는 확정한 인수 조건의 문서 ID와 버전 ID, 두 문서의 고정 링크와 `plan` 수행 기록을 넣어라.
 8. 세 문서 링크를 보고하라. 이후 단계는 `PLAN.md`에 고정된 인수 조건을 기준으로 삼는다.
 
 ## ACCEPTANCE_CRITERIA.md 템플릿
@@ -96,7 +96,7 @@ Explore 단계에서 파악한 요구사항과 프로젝트 상태를 바탕으�
 ```markdown
 # PLAN — <작업 제목>
 
-- [확정 인수 조건](<인수 조건 url>) (`documentId` = `<id>`, `versionId` = `<id>`)
+- [확정 인수 조건](<인수 조건 url>) (문서 ID `<문서 ID>`, 버전 ID `<버전 ID>`)
 - [인수 테스트 계획](<테스트 계획 url>)
 - 작성: <YYYY-MM-DD HH:MM>
 

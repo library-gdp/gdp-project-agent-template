@@ -1,13 +1,13 @@
 ---
 name: sdd-implementation
-description: SDD의 네 번째 단계로 docs-hunter에 확정된 계획과 설계에 따라 코드를 구현한다. 재시도 시 직전 평가의 피드백을 반영한다. sdd-workflow가 호출하거나 사용자가 SDD 구현만 요청할 때 사용한다.
+description: SDD 네 번째 단계로 확정된 인수 조건과 설계에 맞춰 계획을 구현한다. 재시도 시 직전 평가의 피드백을 반영한다. sdd-workflow가 호출하거나 사용자가 SDD 구현만 요청할 때 사용한다.
 ---
 
 # 4. Implementation
 
 계획에 따라 실제로 구현하라.
 
-먼저 [.agent/skills/sdd-workflow/SKILL.md](../sdd-workflow/SKILL.md)의 공통 규칙을 읽고 같은 `project`, `runId`, `taskName`으로 진행하라. 입력 문서는 해당 작업의 원문 리소스에서 읽는다.
+[sdd-workflow](../sdd-workflow/SKILL.md)의 단계별 경로와 공통 규칙을 따른다. [document-storage](../document-storage/SKILL.md)를 통해 이번 작업의 계획과 설계를 읽는다.
 
 ## 입력
 
@@ -25,13 +25,13 @@ description: SDD의 네 번째 단계로 docs-hunter에 확정된 계획과 설�
    - 주변 코드의 구조, 명명, 관용구, 주석 밀도에 맞춰라.
    - 인수 조건에 없는 기능, 설정, 추상화를 추가하지 마라. 필요해 보이면 구현하지 말고 Report에 "후속 제안"으로 남겨라.
    - 단위 작업의 완료 기준을 확인한 뒤 다음 작업으로 넘어가라. 빌드·타입체크가 가능하면 수시로 실행해 깨진 상태로 진행하지 마라.
-   - `docs/`의 중앙 문서와 확정한 인수 조건을 수정하지 마라.
+   - 프로젝트 일반 문서와 확정한 인수 조건을 수정하지 마라.
    - 단위 테스트·통합 테스트는 작성하지 않는다.
    - `AGENTS.md`의 제약(배포 경로, 런타임 등)을 지켜라.
-5. **아키텍처와 달라져야 할 때**: 구현이 Architecture 문서의 결정과 달라져야 하면 `sdd-architecture` 스킬의 "구현 중 아키텍처 수정" 절차로 변경한 설계 문서를 같은 작업에 먼저 접수한 뒤 구현하라.
+5. **아키텍처와 달라져야 할 때**: 구현이 Architecture 문서의 결정과 달라져야 하면 `sdd-architecture` 스킬의 "구현 중 아키텍처 수정" 절차로 변경한 결정을 먼저 기록한 뒤 구현하라.
 6. **인수 조건을 충족할 수 없을 때**: `ACCEPTANCE_CRITERIA.md`는 수정하지 않는다. 충족할 수 없는 이유와 현재 상태를 기록해 두었다가 Test·Review 단계에서 드러나게 하라. 사용자의 결정이 필요한 막힘이면 사용자에게 알려라.
 7. 구현이 끝나면 `git status --short`와 `git diff --stat`으로 변경 파일을 확인하고, 의도하지 않은 변경이 없는지 점검하라.
-8. `implementation` 수행 기록을 생성해 같은 N의 `sdd-test`에 전달하라. 별도 문서를 올리지 않는다.
+8. `implementation` 수행 기록을 생성해 같은 N의 `sdd-test`에 전달하라. 별도 문서를 작성하지 않는다.
 9. 사용자에게 iteration 번호, 완료한 단위 작업(또는 해결한 피드백), 변경 파일 목록, 아키텍처 문서 수정 여부를 짧게 보고하라.
 
 ## 완료 조건

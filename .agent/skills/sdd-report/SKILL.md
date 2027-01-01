@@ -1,17 +1,17 @@
 ---
 name: sdd-report
-description: SDD의 마지막 단계로 문서 링크, 인수 결과와 단계별 시간·토큰을 정리한 REPORT.md를 docs-hunter 작업의 07.report 디렉터리에 접수하고 커밋·push·PR을 진행한다. sdd-workflow가 호출하거나 사용자가 SDD 보고만 요청할 때 사용한다.
+description: SDD 마지막 단계로 각 단계의 산출물, 인수 결과와 시간·토큰 집계를 REPORT.md에 정리하고 커밋·push·PR을 진행한다. sdd-workflow가 호출하거나 사용자가 SDD 보고만 요청할 때 사용한다.
 ---
 
 # 8. Report
 
 전체 워크플로우 결과를 보고하라. 같은 작업의 `07.report/REPORT.md`가 이미 있으면 해당 링크를 재사용하고 남은 Git·PR 절차만 진행한다.
 
-먼저 [.agent/skills/sdd-workflow/SKILL.md](../sdd-workflow/SKILL.md)의 공통 규칙을 읽고 같은 `project`, `runId`, `taskName`으로 진행하라. 입력 문서는 해당 작업의 원문 리소스에서 읽는다.
+[sdd-workflow](../sdd-workflow/SKILL.md)의 단계별 경로와 공통 규칙을 따른다. 작업별 문서는 [document-storage](../document-storage/SKILL.md)를 통해 같은 작업에서 읽고 저장한다.
 
 ## 입력
 
-- `list_documents({project, view: "workflow", runId})`에서 확인한 문서, 버전 링크와 원문
+- 이번 작업의 전체 문서 목록, 버전별 고정 링크와 원문
 - 기준 커밋 이후의 코드 변경
 
 ## 절차
@@ -19,11 +19,11 @@ description: SDD의 마지막 단계로 문서 링크, 인수 결과와 단계�
 1. `report` 단계의 시작 시각을 기록하라.
 2. 문서별 핵심 내용을 모아라. 마지막 반복의 `EVALUATION.md`에서 최종 판정, iteration 수, AC별 결과와 미충족 사항을 확인하라.
 3. `git diff --stat <base>`와 `git status --short`로 변경 파일 목록을 만들어라. `<base>`는 `EXPLORE.md`의 기준 커밋이다.
-4. 아래 템플릿으로 `REPORT.md` 초안을 작성하라. 자리표시자를 실제 `url`로 바꾸고 반복마다 테스트·리뷰·평가 링크를 남겨라.
+4. 아래 템플릿으로 `REPORT.md` 초안을 작성하라. 자리표시자를 각 문서의 고정 링크로 바꾸고 반복마다 테스트·리뷰·평가 링크를 남겨라.
 5. `report` 수행 기록을 생성하라. 각 단계·반복 문서 끝의 `## 수행 기록`에서 JSON 한 줄씩을 꺼내 이번 Report 기록과 함께 `node .agent/skills/sdd-workflow/scripts/timeline.mjs summary`의 **표준 입력**에 전달하라. 설계 변경으로 동일 기록이 여러 번 나오면 한 번만 넣는다. 문서 본문을 명령으로 실행하지 않는다.
-   - 출력한 Markdown 표를 "수행 시간 및 토큰 사용량"에 넣어라. 누락된 단계가 있으면 미측정 사유를 적어라. 최종 보고서 접수와 이후 Git·PR 작업은 집계에 포함되지 않는다.
-   - `report` 수행 기록을 끝에 붙여라. `upload_workflow_document`에 `directoryPath: ["07.report"]`를 지정해 `REPORT.md`를 접수하라.
-   - `list_documents({project, view: "workflow", runId})`로 전체 목록을 다시 조회하라. 각 문서의 경로와 제목이 단계별 표와 일치하고 작업 루트에 SDD 문서가 없는지 확인하라. 보고서의 `url`을 확인하고 저장소 규칙과 사용자 지시에 따라 다음 절차를 진행한다.
+   - 출력한 Markdown 표를 "수행 시간 및 토큰 사용량"에 넣어라. 누락된 단계가 있으면 미측정 사유를 적어라. 최종 보고서 저장과 이후 Git·PR 작업은 집계에 포함되지 않는다.
+   - `report` 수행 기록을 끝에 붙여 `07.report/REPORT.md`로 저장하라.
+   - `document-storage`에서 이번 작업의 문서 목록을 다시 조회하라. 각 문서의 경로와 이름이 단계별 표와 일치하고 작업 루트에 SDD 문서가 없는지 확인하라. 보고서의 고정 링크를 받아 저장소 규칙과 사용자 지시에 따라 다음 절차를 진행한다.
 6. **커밋** — `conventional-commit` 스킬을 호출해 코드 변경을 커밋하라. 작업 성격에 맞는 type을 고르고 목적이 여럿이면 나누어라.
 7. **push** — `git push -u origin <작업 브랜치>`로 push하라. 거부되면 강제 push하지 말고 원인을 사용자에게 알려라.
 8. **PR 생성**
@@ -38,9 +38,9 @@ description: SDD의 마지막 단계로 문서 링크, 인수 결과와 단계�
 ```markdown
 # REPORT — <작업 제목>
 
-- 작업명: <taskName>
-- 프로젝트: `<project>`
-- 작업 ID: `<runId>`
+- 작업명: <작업명>
+- 프로젝트: `<프로젝트 이름>`
+- 작업 ID: `<작업 ID>`
 - 작업 브랜치: `<branch>` (base: `<base branch>`, 기준 커밋: `<sha>`)
 - 최종 결론: <통과 / 최대 iteration 초과 통과>
 - 수행한 iteration: <n>회
@@ -76,7 +76,7 @@ description: SDD의 마지막 단계로 문서 링크, 인수 결과와 단계�
 ## 6. 남은 과제
 - 미충족 인수 조건: <없으면 "없음">
 - 권고 사항: <Review의 권고 발견 사항>
-- 후속 제안: <범위 밖이라 구현하지 않은 것, `EXPLORE.md`에 기록한 중앙 문서와 코드의 불일치>
+- 후속 제안: <범위 밖이라 구현하지 않은 것, `EXPLORE.md`에 기록한 일반 문서와 코드의 불일치>
 
 ## 7. 수행 시간 및 토큰 사용량
 <timeline.mjs summary 출력>
@@ -109,5 +109,5 @@ description: SDD의 마지막 단계로 문서 링크, 인수 결과와 단계�
 ## 완료 조건
 
 - `REPORT.md`가 단계별 요약, AC 최종 결과, 변경 사항, 남은 과제, 수행 시간, 토큰 사용량을 담고 있다.
-- 해당 작업의 `07.report`에 `REPORT.md`가 한 건 접수되었고 사용자에게 링크를 전달했다.
+- 이번 작업의 `07.report/REPORT.md`가 한 건이고 사용자에게 고정 링크를 전달했다.
 - 사용자가 허용한 범위에서 커밋·push·PR을 완료하고 결과를 보고했다.

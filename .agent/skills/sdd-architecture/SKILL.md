@@ -1,18 +1,18 @@
 ---
 name: sdd-architecture
-description: SDD의 세 번째 단계로 소프트웨어·데이터 설계와 흐름도를 docs-hunter에 올린다. sdd-workflow가 호출하거나 구현 중 설계 변경 또는 SDD 아키텍처 단계만 요청할 때 사용한다.
+description: SDD 세 번째 단계로 소프트웨어와 데이터 설계 대안을 비교하고 선택 근거와 흐름도를 작성한다. sdd-workflow가 호출하거나 구현 중 설계 변경 또는 SDD 아키텍처 단계만 요청할 때 사용한다.
 ---
 
 # 3. Architecture
 
 실제로 구현될 형상이 어떤 아키텍처를 따르는지 정의하라. 영역마다 가능한 대안을 비교해 가장 합리적인 것을 고르고, 선택 근거를 산출물에 적어라. 이 단계에서는 코드를 수정하지 않는다.
 
-먼저 [.agent/skills/sdd-workflow/SKILL.md](../sdd-workflow/SKILL.md)의 공통 규칙을 읽고 같은 `project`, `runId`, `taskName`으로 진행하라. 입력 문서는 해당 작업의 원문 리소스에서 읽는다.
+[sdd-workflow](../sdd-workflow/SKILL.md)의 단계별 경로와 공통 규칙을 따른다. 작업별 문서는 [document-storage](../document-storage/SKILL.md)를 통해 같은 작업에서 읽고 저장한다.
 
 ## 입력
 
 - `EXPLORE.md`, `PLAN.md`, `ACCEPTANCE_CRITERIA.md`
-- `docs/` 아래 이번 작업과 관련된 중앙 문서 (있으면 현재 아키텍처의 기준으로 읽는다)
+- 이번 작업과 관련된 프로젝트 일반 문서 (있으면 현재 아키텍처의 기준으로 읽는다)
 
 ## 절차
 
@@ -24,13 +24,13 @@ description: SDD의 세 번째 단계로 소프트웨어·데이터 설계와 �
    - `DATA_ARCHITECTURE.md`: 데이터 모델(엔티티, 필드, 관계), 저장소, 데이터 수명주기, 마이그레이션, 정합성·동시성 규칙. 이번 작업이 데이터를 건드리지 않으면 관련 데이터 구조의 현재 상태와 "변경 없음"을 적어라.
    - `FLOW_CHART.md`: 구현할 기능의 동작 흐름을 mermaid로 그려라. 정상 흐름과 주요 분기·오류 흐름을 포함하라. 필요하면 `sequenceDiagram`, `erDiagram`, `stateDiagram-v2`를 함께 쓴다.
 5. mermaid 문법을 점검하라. 노드 라벨에 괄호·따옴표·특수문자가 있으면 `A["라벨 (예)"]`처럼 따옴표로 감싸라.
-6. 소프트웨어 설계, 데이터 설계, 흐름도를 `upload_workflow_document`로 각각 접수하라. 세 호출 모두 `directoryPath: ["02.architecture"]`를 지정하라. 마지막 `FLOW_CHART.md`에 `architecture` 수행 기록을 포함하라.
+6. `02.architecture/`에 소프트웨어 설계, 데이터 설계, 흐름도를 각각 저장하라. 마지막 `FLOW_CHART.md`에 `architecture` 수행 기록을 포함하라.
 7. 사용자에게 문서 링크와 영역별 주요 결정을 한 줄씩 보고하라.
 
 ## 구현 중 아키텍처 수정
 
 - 진행 중인 작업에서 변경할 문서의 최신 원문을 읽어 새 결정을 반영하라. "변경 이력"에 날짜, iteration, 변경 내용, 이유와 이전 문서 링크를 추가하라.
-- 기존 이력과 최초 수행 기록을 보존하고 변경된 문서 전문만 같은 작업에 새 `requestId`로 접수하라. `directoryPath: ["02.architecture"]`와 원래 제목을 유지하라. 새 링크를 이후 단계에 전달하라. 이 시간은 Implementation에 포함한다.
+- 기존 이력과 최초 수행 기록을 보존하고 변경한 문서 전문만 `02.architecture/`의 같은 문서명으로 추가하라. 수정본의 고정 링크를 이후 단계에 전달하라. 이 시간은 Implementation에 포함한다.
 - `ACCEPTANCE_CRITERIA.md`는 어떤 경우에도 수정하지 않는다. 아키텍처 변경이 인수 조건을 충족할 수 없게 만든다면 변경하지 말고 사용자에게 알려라.
 
 ## SOFTWARE_ARCHITECTURE.md 템플릿

@@ -1,13 +1,13 @@
 ---
 name: sdd-test
-description: SDD의 다섯 번째 단계로 계획된 인수 테스트를 실행하고 증거와 판정을 docs-hunter에 반복별로 올린다. sdd-workflow가 호출하거나 사용자가 SDD 테스트만 요청할 때 사용한다.
+description: SDD 다섯 번째 단계로 인수 테스트 계획을 실행하고 각 회차의 판정과 증거를 TEST_REPORT.md에 기록한다. sdd-workflow가 호출하거나 사용자가 SDD 테스트만 요청할 때 사용한다.
 ---
 
 # 5. Test
 
 Implementation 단계에서 구현한 형상을 인수 테스트로 검증하라. `ACCEPTANCE_TEST_PLAN.md`의 계획을 그대로 따른다. 단위 테스트와 통합 테스트는 작성하거나 수행하지 않는다.
 
-먼저 [.agent/skills/sdd-workflow/SKILL.md](../sdd-workflow/SKILL.md)의 공통 규칙을 읽고 같은 `project`, `runId`, `taskName`으로 진행하라. 입력 문서는 해당 작업의 원문 리소스에서 읽는다.
+[sdd-workflow](../sdd-workflow/SKILL.md)의 단계별 경로와 공통 규칙을 따른다. 작업별 문서는 [document-storage](../document-storage/SKILL.md)를 통해 같은 작업에서 읽고 저장한다.
 
 ## 입력
 
@@ -24,10 +24,10 @@ Implementation 단계에서 구현한 형상을 인수 테스트로 검증하라
    - 기대 결과와 실제 결과를 비교해 케이스마다 **통과 / 실패 / 차단** 중 하나로 판정하라.
    - 실패하면 재현 절차와 관찰한 현상(오류 메시지, 로그, 출력)을 기록하라. 이 단계에서 코드를 고치지 마라. 수정은 다음 iteration의 Implementation에서 한다.
 4. `TEST_REPORT.md`의 각 케이스에 민감 정보를 가린 증거를 남겨라.
-   - **UI가 있을 때** 화면을 조작하고 스크린샷을 캡처해 직접 확인하라. 조작 순서, 기대 화면과 실제로 관찰한 문구·상태를 기록한다. MCP는 텍스트만 받으므로 공유가 허용된 이미지 URL이 있으면 함께 넣고, 없으면 이미지 미첨부 사유를 적는다. 로컬 경로나 바이너리를 본문에 넣지 않는다.
+   - **UI가 있을 때** 화면을 조작하고 스크린샷을 캡처해 직접 확인하라. 조작 순서, 기대 화면과 실제로 관찰한 문구·상태를 기록한다. 공유가 허용된 스크린샷 링크가 있으면 함께 넣고, 없으면 이미지 미첨부 사유를 적는다.
    - **UI가 없을 때** 실행한 명령, 출력, 로그 발췌, DB 조회 결과 중 판정에 필요한 부분을 코드 블록으로 넣어라.
 5. 테스트를 위해 띄운 프로세스·컨테이너와 이번에 만든 임시 캡처를 정리하라.
-6. 아래 템플릿에 이번 N의 결과를 작성하라. 같은 N의 `implementation`과 `test` 수행 기록을 한 줄씩 붙여라. `upload_workflow_document`에 `directoryPath: ["04.test", "iteration-N"]`을 지정해 `TEST_REPORT.md`를 접수하라. 이전 반복의 문서는 그대로 둔다.
+6. `04.test/iteration-N/TEST_REPORT.md`에 아래 템플릿으로 이번 N의 결과를 작성하라. 같은 N의 `implementation`과 `test` 수행 기록을 한 줄씩 붙여 저장하라. 이전 반복의 문서는 그대로 둔다.
 7. 사용자에게 문서 링크, iteration 번호, 통과/실패/차단 개수, 실패·차단 케이스 목록을 보고하라.
 
 ## TEST_REPORT.md 템플릿
