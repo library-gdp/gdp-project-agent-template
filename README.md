@@ -2,12 +2,15 @@
 
 코딩 에이전트(Claude Code, Codex, OpenCode 등)에 공통으로 적용할 규칙을 담은 프로젝트 템플릿.
 
-`.agent/`와 `AGENTS.md`에서 공통 설정을 관리한다. 클론 직후에도 각 에이전트가 최초 설정을
-시작할 수 있도록 세 에이전트의 스킬 탐색 경로에 `bootstrap` 진입점을 둔다.
+`.agent/`와 `AGENTS.md`에서 공통 설정을 관리한다. 세 에이전트의 스킬 탐색 경로에
+`bootstrap` 진입점을 두어 클론 직후 바로 사용할 수 있다.
 
-## 프로젝트 최초 설정
+## Setup
 
-템플릿에서 만든 프로젝트를 열고 사용할 에이전트를 지정한다. 어느 진입점에서든 여러 대상을 함께 설정할 수 있다.
+### 팀원별 환경 설정
+
+각 팀원은 저장소를 클론한 뒤 `bootstrap`으로 사용할 에이전트를 설정한다. 어느 진입점에서든
+여러 대상을 함께 지정할 수 있다. 에이전트를 추가하거나 누락된 링크를 복구할 때도 같은 스킬을 실행한다.
 
 | 실행 환경 | 요청 예시 |
 |---|---|
@@ -15,20 +18,15 @@
 | Codex | `$bootstrap Codex만 설정해 줘` |
 | OpenCode | `@bootstrap Codex와 OpenCode를 설정해 줘` |
 
-세 진입점은 `.agent/bootstrap/SKILL.md`의 공통 지침을 사용한다. 스크립트는 링크만 설정한다.
-선택한 대상의 링크를 모두 검증한 후 **에이전트가 직접** 진입점 세 개, 공통 지침과 두 스크립트를
-삭제한다. 삭제용 스크립트는 사용하지 않는다. 취소하거나 설정·검증에 실패하면 파일을 보존해 재시도한다.
+세 진입점과 [공통 지침](.agent/bootstrap/SKILL.md), Bash·PowerShell 스크립트는 설정 후에도
+저장소에 유지한다. 생성한 로컬 링크는 [Git과 worktree](#git과-worktree)에서 설명한 방식으로 관리한다.
 Claude Code의 `.claude/settings.json` 링크를 만들거나 바꿔야 할 때는 `AGENTS.md`에 따라 사람이
 아래 명령으로 Claude Code 설정을 실행한다.
-
-초기화 파일 삭제를 커밋하면 이후 클론에는 `bootstrap`이 없다. 새 팀원은 [링크 표](#mapping)를
-따라 로컬 환경을 구성하거나 삭제 전 커밋에서 운영체제에 맞는 스크립트만 같은 위치에 임시로 복원해
-실행할 수 있다. 작업 후 복원한 파일은 직접 삭제한다.
 
 ### 링크 스크립트 직접 실행
 
 다음 예시는 프로젝트 루트 기준이다. 스크립트는 자신의 위치에서 루트를 계산하므로 다른 디렉터리에서도
-경로를 지정해 실행할 수 있다. 직접 실행하면 `bootstrap`은 그대로 남는다.
+경로를 지정해 실행할 수 있다.
 
 **Linux / macOS**
 
@@ -140,7 +138,7 @@ Done.
 | `.agent/guardrails/codex.rules` | `.codex/rules/guardrails.rules` | Codex | Codex |
 
 대상 `skills`가 실제 디렉터리이면 `bootstrap`과 기존 파일을 보존하면서 공통 스킬별로 링크를 만든다.
-새 공통 스킬을 추가하면 그 스킬도 연결해야 한다. 대상 디렉터리가 없거나 이미 링크인 경우에는
+새 공통 스킬을 추가하면 `bootstrap`을 다시 실행해 연결한다. 대상 디렉터리가 없거나 이미 링크인 경우에는
 기존 방식대로 `skills` 전체를 `.agent/skills`에 연결한다.
 
 리소스를 추가할 때는 두 스크립트의 mapping 테이블에 각각 한 줄만 추가하고, 그 링크가 필요한
@@ -227,11 +225,18 @@ local scope(`~/.claude.json`, 개인·현재 프로젝트)와 user scope(`~/.cla
   양쪽 내용이 갈라진다. 스크립트는 재실행 시 내용 해시로 이를 감지해 `[ERROR]`로 알리며,
   어느 쪽이 최신인지 임의로 판단하지 않는다.
 
-### Git
+### Git과 worktree
 
-링크와 junction은 각 개발자의 로컬 환경에만 적용되므로 `.gitignore`로 제외한다.
-프로젝트에서 공유할 스킬은 `.agent/skills/`에 추가한다. 초기화 후에는 `bootstrap` 파일의
-삭제 내역이 커밋에 포함된다.
+팀이 공유할 스킬은 `.agent/skills/`에 추가한다. 각 환경에서 만든 심볼릭 링크, junction, 하드 링크는
+[`.gitignore`](.gitignore)로 제외한다. [`.worktreeinclude`](.worktreeinclude)에는 이 중 공통 설정을
+참조하는 경로만 지정한다. 개인 설정인 `.claude/settings.local.json`, IDE 설정, `runs/`는 포함하지 않는다.
+새 링크 대상을 추가하면 두 파일을 함께 갱신한다.
+
+**새 worktree에서 링크가 누락되면 그 worktree에서 `bootstrap`을 다시 실행한다.** 일반
+`git worktree add`는 로컬 링크를 복사하지 않는다. [Codex 앱](https://learn.chatgpt.com/docs/environments/git-worktrees)은
+원본 심볼릭 링크를 건너뛰며, [Orca](https://orca.dev/docs/model/orca-yaml)는 직접 지정한 심볼릭 링크의
+대상 내용을 복사할 수 있다. 링크 자리에 일반 파일이나 디렉터리가 있으면 스크립트는 덮어쓰지 않는다.
+[링크 표](#mapping)의 원본과 비교하고 필요한 변경을 보존한 뒤 충돌을 해소하고 다시 실행한다.
 
 ## Git guardrails
 
@@ -326,14 +331,11 @@ Claude Code에서는 deny rule에 더해 `PreToolUse` 훅이 명령을 파싱해
 
 ```text
 AGENTS.md                                 # 모든 에이전트 공통 진입점 (committed)
-.claude/skills/bootstrap/SKILL.md         # Claude Code 최초 설정
-.agents/skills/bootstrap/SKILL.md         # Codex 최초 설정
-.opencode/skills/bootstrap/SKILL.md       # OpenCode 최초 설정
+.worktreeinclude                          # 새 worktree에 전달할 로컬 링크 경로
+.claude/skills/bootstrap/SKILL.md         # Claude Code 진입점
+.agents/skills/bootstrap/SKILL.md         # Codex 진입점
+.opencode/skills/bootstrap/SKILL.md       # OpenCode 진입점
 .agent/                                   # 벤더 중립 정본 (committed)
-  bootstrap/                              # 최초 설정 검증 후 진입점과 함께 삭제
-    SKILL.md                              # 공통 초기화 및 직접 삭제 지침
-    scripts/link-agents.sh                # Linux / macOS
-    scripts/link-agents.ps1               # Windows PowerShell
   skills/project-documentation/
     SKILL.md                              # 문서화 Rule 정본
     references/document-types.md          # 문서 9종별 판정 기준
@@ -346,6 +348,10 @@ AGENTS.md                                 # 모든 에이전트 공통 진입점
     scripts/timeline.mjs                  # 단계별 수행 시간·토큰 사용량 기록/집계
   skills/sdd-<stage>/SKILL.md             # SDD 단계 스킬 8종 (explore ~ report)
   skills/conventional-commit/SKILL.md     # Conventional Commits 커밋 (sdd-report가 호출)
+  bootstrap/                              # 팀원별 로컬 환경 설정
+    SKILL.md                              # 공통 설정·검증 지침
+    scripts/link-agents.sh                # Linux / macOS
+    scripts/link-agents.ps1               # Windows PowerShell
   commands/doc-sync.md                    # /doc-sync
   mcp.json                                # MCP 설정 정본 (빈 상태로 포함)
   guardrails/

@@ -1,0 +1,21 @@
+# Local harness links created by bootstrap.
+# Match the skills symlink or individual skill links. Exclude real directories
+# so tracked bootstrap and personal skills stay in their own checkout.
+/.claude/skills
+!/.claude/skills/
+/.claude/skills/*
+!/.claude/skills/*/
+/.agents/skills
+!/.agents/skills/
+/.agents/skills/*
+!/.agents/skills/*/
+
+/.claude/rules
+/.claude/agents
+/.claude/commands
+/.opencode/commands
+/.mcp.json
+/CLAUDE.md
+/.claude/settings.json
+/opencode.json
+/.codex/rules/guardrails.rules

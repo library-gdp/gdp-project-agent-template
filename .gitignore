@@ -1,7 +1,7 @@
 # Written by Claude Code itself; personal to each developer.
 .claude/settings.local.json
 
-# Local links created by bootstrap. Keep the three bootstrap skills in Git.
+# Local links created by bootstrap. List new link targets in .worktreeinclude.
 /.claude/skills
 !/.claude/skills/
 /.claude/skills/*

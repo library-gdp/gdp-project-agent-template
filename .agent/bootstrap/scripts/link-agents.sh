@@ -164,7 +164,7 @@ ensure_link() {
   fi
 
   # A fresh clone has a real skills directory containing the bootstrap skill.
-  # Keep it and any local skills in place until the agent verifies setup.
+  # Link shared skills individually to preserve bootstrap and local skills.
   if [ "$source_rel" = .agent/skills ] && [ ! -L "$target" ] && [ -d "$target" ]; then
     local skill id found=0
     for skill in "$source"/*; do
