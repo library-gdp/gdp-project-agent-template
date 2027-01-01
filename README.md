@@ -13,8 +13,13 @@
 
 ## Setup
 
-템플릿으로 새 프로젝트를 만들면 먼저 루트 [project.json](project.json)의 `name`을 해당 프로젝트 이름으로 바꾼다.
-문서 저장소에서 이 값을 그대로 사용하므로 등록된 이름과 대소문자까지 일치해야 한다.
+### 프로젝트 이름
+
+`bootstrap`은 사용자에게 프로젝트 이름을 물어 루트 [project.json](project.json)의 최상위 `name`에 저장한다.
+템플릿 기본값은 `gdp-project-agent-template`이다. [문서 저장소](#문서-저장소)에서 이 값을 그대로 사용하므로
+등록된 이름과 대소문자까지 일치해야 한다. 빈 이름, 공백뿐인 이름, `/` 또는 `\`가 포함된 이름은 사용할 수 없다.
+
+`project.json`은 팀 전체가 Git으로 공유한다. 다른 팀원이 이미 설정했다면 표시된 이름을 그대로 유지하면 된다.
 
 ### 팀원별 환경 설정
 
@@ -34,6 +39,7 @@ Claude Code의 `.claude/settings.json` 링크를 만들거나 바꿔야 할 때�
 
 ### 링크 스크립트 직접 실행
 
+스크립트를 직접 실행하면 로컬 링크만 설정한다. 이 경우 프로젝트 이름은 `project.json`에서 직접 설정한다.
 다음 예시는 프로젝트 루트 기준이다. 스크립트는 자신의 위치에서 루트를 계산하므로 다른 디렉터리에서도
 경로를 지정해 실행할 수 있다.
 
@@ -418,8 +424,8 @@ project.json                              # 프로젝트 이름의 정본 (name)
     scripts/timeline.mjs                  # 단계별 시간·토큰 측정과 문서의 수행 기록 집계
   skills/sdd-<stage>/SKILL.md             # SDD 단계 스킬 8종 (explore ~ report)
   skills/conventional-commit/SKILL.md     # Conventional Commits 커밋 (sdd-report가 호출)
-  bootstrap/                              # 팀원별 로컬 환경 설정
-    SKILL.md                              # 공통 설정·검증 지침
+  bootstrap/                              # 프로젝트 이름과 팀원별 로컬 환경 설정
+    SKILL.md                              # project.json 초기화 및 링크 설정·검증 지침
     scripts/link-agents.sh                # Linux / macOS
     scripts/link-agents.ps1               # Windows PowerShell
   commands/doc-sync.md                    # /doc-sync
