@@ -10,7 +10,7 @@
 # up, and any number of them can be selected. Without a terminal, or with
 # --agents / --all, the checklist is skipped.
 #
-# Usage: script/setup-agent-links.sh [--agents LIST | --all]
+# Usage: .agent/bootstrap/scripts/link-agents.sh [--agents LIST | --all]
 #        (runnable from any working directory; see --help)
 #
 # Compatible with bash 3.2, the version macOS ships.
@@ -74,7 +74,7 @@ MAP
 
 usage() {
   cat <<'USAGE'
-Usage: script/setup-agent-links.sh [--agents LIST | --all]
+Usage: .agent/bootstrap/scripts/link-agents.sh [--agents LIST | --all]
 
 Link the agent resources in .agent/ into the paths each coding agent reads.
 
@@ -93,7 +93,7 @@ Options:
   -h, --help         Show this help
 
 Example:
-  script/setup-agent-links.sh --agents claude,codex
+  .agent/bootstrap/scripts/link-agents.sh --agents claude,codex
 USAGE
 }
 
@@ -110,7 +110,7 @@ while [ -L "$script_path" ]; do
   esac
 done
 script_dir="$(cd -- "$(dirname -- "$script_path")" && pwd -P)"
-project_root="$(cd -- "$script_dir/.." && pwd -P)"
+project_root="$(cd -- "$script_dir/../../.." && pwd -P)"
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -161,6 +161,22 @@ ensure_link() {
       report SKIP "$name" "$source_rel does not exist"
       return 0
     fi
+  fi
+
+  # A fresh clone has a real skills directory containing the bootstrap skill.
+  # Keep it and any local skills in place until the agent verifies setup.
+  if [ "$source_rel" = .agent/skills ] && [ ! -L "$target" ] && [ -d "$target" ]; then
+    local skill id found=0
+    for skill in "$source"/*; do
+      [ -f "$skill/SKILL.md" ] || continue
+      found=1
+      id="${skill##*/}"
+      ensure_link "$name" "$source_rel/$id" "$target_rel/$id" dir
+    done
+    if [ "$found" -eq 0 ]; then
+      report_error "$name" "no skills found in $source_rel"
+    fi
+    return 0
   fi
 
   mkdir -p -- "$(dirname -- "$target")"

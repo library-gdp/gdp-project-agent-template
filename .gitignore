@@ -1,6 +1,25 @@
 # Written by Claude Code itself; personal to each developer.
 .claude/settings.local.json
 
+# Local links created by bootstrap. Keep the three bootstrap skills in Git.
+/.claude/skills
+!/.claude/skills/
+/.claude/skills/*
+!/.claude/skills/bootstrap/
+/.agents/skills
+!/.agents/skills/
+/.agents/skills/*
+!/.agents/skills/bootstrap/
+/.claude/rules
+/.claude/agents
+/.claude/commands
+/.opencode/commands
+/.mcp.json
+/CLAUDE.md
+/.claude/settings.json
+/opencode.json
+/.codex/rules/guardrails.rules
+
 .idea
 
 # SDD workflow run records; local to each developer.

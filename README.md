@@ -2,24 +2,44 @@
 
 코딩 에이전트(Claude Code, Codex, OpenCode 등)에 공통으로 적용할 규칙을 담은 프로젝트 템플릿.
 
-`.agent/`와 `AGENTS.md`가 에이전트 관련 설정의 **source of truth**다. 리포지토리에는 특정
-에이전트 전용 파일을 두지 않고, 각 에이전트가 요구하는 경로는 setup 스크립트가 링크로 생성한다.
+`.agent/`와 `AGENTS.md`에서 공통 설정을 관리한다. 클론 직후에도 각 에이전트가 최초 설정을
+시작할 수 있도록 세 에이전트의 스킬 탐색 경로에 `bootstrap` 진입점을 둔다.
 
-## Setup
+## 프로젝트 최초 설정
 
-클론 직후 한 번 실행한다. 어느 디렉터리에서 실행해도 동작한다.
+템플릿에서 만든 프로젝트를 열고 사용할 에이전트를 지정한다. 어느 진입점에서든 여러 대상을 함께 설정할 수 있다.
+
+| 실행 환경 | 요청 예시 |
+|---|---|
+| Claude Code | `/bootstrap Claude Code와 Codex를 설정해 줘` |
+| Codex | `$bootstrap Codex만 설정해 줘` |
+| OpenCode | `@bootstrap Codex와 OpenCode를 설정해 줘` |
+
+세 진입점은 `.agent/bootstrap/SKILL.md`의 공통 지침을 사용한다. 스크립트는 링크만 설정한다.
+선택한 대상의 링크를 모두 검증한 후 **에이전트가 직접** 진입점 세 개, 공통 지침과 두 스크립트를
+삭제한다. 삭제용 스크립트는 사용하지 않는다. 취소하거나 설정·검증에 실패하면 파일을 보존해 재시도한다.
+Claude Code의 `.claude/settings.json` 링크를 만들거나 바꿔야 할 때는 `AGENTS.md`에 따라 사람이
+아래 명령으로 Claude Code 설정을 실행한다.
+
+초기화 파일 삭제를 커밋하면 이후 클론에는 `bootstrap`이 없다. 새 팀원은 [링크 표](#mapping)를
+따라 로컬 환경을 구성하거나 삭제 전 커밋에서 운영체제에 맞는 스크립트만 같은 위치에 임시로 복원해
+실행할 수 있다. 작업 후 복원한 파일은 직접 삭제한다.
+
+### 링크 스크립트 직접 실행
+
+다음 예시는 프로젝트 루트 기준이다. 스크립트는 자신의 위치에서 루트를 계산하므로 다른 디렉터리에서도
+경로를 지정해 실행할 수 있다. 직접 실행하면 `bootstrap`은 그대로 남는다.
 
 **Linux / macOS**
 
 ```bash
-chmod +x script/setup-agent-links.sh   # 최초 1회, 실행 권한이 없는 경우
-./script/setup-agent-links.sh
+bash .agent/bootstrap/scripts/link-agents.sh
 ```
 
 **Windows PowerShell**
 
 ```powershell
-.\script\setup-agent-links.ps1
+.\.agent\bootstrap\scripts\link-agents.ps1
 ```
 
 ### 에이전트 선택
@@ -47,15 +67,15 @@ Select the agents to set up (any number):
 체크리스트 없이 대상을 지정하려면 옵션을 쓴다. 에이전트 id는 `claude`, `codex`, `opencode`다.
 
 ```bash
-./script/setup-agent-links.sh --agents claude,codex   # 줄여서 -a claude,codex, 여러 번 쓰면 합친다
-./script/setup-agent-links.sh --all
-./script/setup-agent-links.sh --help
+bash .agent/bootstrap/scripts/link-agents.sh --agents claude,codex   # -a로 줄일 수 있고 여러 번 쓰면 합친다
+bash .agent/bootstrap/scripts/link-agents.sh --all
+bash .agent/bootstrap/scripts/link-agents.sh --help
 ```
 
 ```powershell
-.\script\setup-agent-links.ps1 -Agents claude,codex
-.\script\setup-agent-links.ps1 -All
-.\script\setup-agent-links.ps1 -Help
+.\.agent\bootstrap\scripts\link-agents.ps1 -Agents claude,codex
+.\.agent\bootstrap\scripts\link-agents.ps1 -All
+.\.agent\bootstrap\scripts\link-agents.ps1 -Help
 ```
 
 터미널이 없으면 체크리스트를 띄우지 않고 모든 에이전트를 세팅하며, 출력의 `agents:` 아래에
@@ -75,15 +95,15 @@ pseudo-terminal을 할당하는 자동화(`docker run -t`, `ssh -t` 등)에서�
 
 Bash 스크립트는 macOS 기본 bash 3.2에서도 동작한다.
 
-출력 예:
+출력 예시에서 공통 스킬은 하나만 표시했다.
 
 ```text
 Agent resource setup
   project root: /home/you/gdp-project-agent-template
   agents:       Claude Code, Codex, OpenCode
 
-[OK]     skills       .claude/skills -> .agent/skills
-[OK]     skills       .agents/skills -> .agent/skills
+[OK]     skills       .claude/skills/conventional-commit -> .agent/skills/conventional-commit
+[OK]     skills       .agents/skills/conventional-commit -> .agent/skills/conventional-commit
 [SKIP]   rules        .agent/rules does not exist
 [SKIP]   agents       .agent/agents does not exist
 [OK]     commands     .claude/commands -> .agent/commands
@@ -97,17 +117,18 @@ Agent resource setup
 Done.
 ```
 
-몇 번을 실행해도 결과가 같다(idempotent). 두 번째 실행부터는 `already points to`로 보고한다.
-나중에 다른 에이전트를 추가로 세팅하려면 다시 실행해 그 에이전트를 선택하면 된다.
+스크립트를 다시 실행하면 정상적인 링크는 유지한다. 다른 에이전트를 추가로 세팅하려면
+해당 에이전트를 선택해 실행한다.
 
 ### Mapping
 
-링크는 "생성 조건" 열의 에이전트 중 하나 이상을 선택했을 때만 만든다.
+링크는 "생성 조건" 열의 에이전트 중 하나 이상을 선택했을 때만 만든다. 아래 `<이름>`은
+`.agent/skills/` 바로 아래에서 `SKILL.md`가 있는 각 디렉터리 이름이다.
 
 | Source | Target | 생성 조건 (선택한 에이전트) | 이 경로를 읽는 에이전트 |
 |---|---|---|---|
-| `.agent/skills` | `.claude/skills` | Claude Code | Claude Code, opencode |
-| `.agent/skills` | `.agents/skills` | Codex 또는 OpenCode | Codex, opencode |
+| `.agent/skills/<이름>` | `.claude/skills/<이름>` | Claude Code | Claude Code, opencode |
+| `.agent/skills/<이름>` | `.agents/skills/<이름>` | Codex 또는 OpenCode | Codex, opencode |
 | `.agent/rules` | `.claude/rules` | Claude Code | Claude Code |
 | `.agent/agents` | `.claude/agents` | Claude Code | Claude Code (subagents) |
 | `.agent/commands` | `.claude/commands` | Claude Code | Claude Code |
@@ -117,6 +138,10 @@ Done.
 | `.agent/guardrails/claude-settings.json` | `.claude/settings.json` | Claude Code | Claude Code |
 | `.agent/guardrails/opencode.json` | `opencode.json` | OpenCode | opencode |
 | `.agent/guardrails/codex.rules` | `.codex/rules/guardrails.rules` | Codex | Codex |
+
+대상 `skills`가 실제 디렉터리이면 `bootstrap`과 기존 파일을 보존하면서 공통 스킬별로 링크를 만든다.
+새 공통 스킬을 추가하면 그 스킬도 연결해야 한다. 대상 디렉터리가 없거나 이미 링크인 경우에는
+기존 방식대로 `skills` 전체를 `.agent/skills`에 연결한다.
 
 리소스를 추가할 때는 두 스크립트의 mapping 테이블에 각각 한 줄만 추가하고, 그 링크가 필요한
 에이전트 id를 함께 적는다 (`directory_links()`의 `name|agents|source|target` /
@@ -204,9 +229,9 @@ local scope(`~/.claude.json`, 개인·현재 프로젝트)와 user scope(`~/.cla
 
 ### Git
 
-디렉터리 링크·junction은 `.gitignore`로 제외한다. junction은 절대 경로를 저장해 머신 간
-공유가 불가능하고, 링크는 각자 setup 스크립트로 만드는 local artifact다. `CLAUDE.md`도
-같은 이유로 제외하며, 공유되는 원본은 커밋되는 `AGENTS.md`다.
+링크와 junction은 각 개발자의 로컬 환경에만 적용되므로 `.gitignore`로 제외한다.
+프로젝트에서 공유할 스킬은 `.agent/skills/`에 추가한다. 초기화 후에는 `bootstrap` 파일의
+삭제 내역이 커밋에 포함된다.
 
 ## Git guardrails
 
@@ -229,6 +254,7 @@ deny rule은 모델의 판단과 무관하게 harness가 명령을 실행하기 
 ./script/generate-guardrails.sh
 ```
 
+생성기가 출력하는 이전 설정 스크립트 경로 대신 [링크 스크립트 직접 실행](#링크-스크립트-직접-실행)을 참고한다.
 생성 결과(`.agent/guardrails/` 아래 3개 파일)는 손으로 고치지 않는다. 다시 생성하면 덮어쓴다.
 `release/*`처럼 `*` glob을 쓸 수 있으나 Codex는 literal token만 매칭하므로 glob 항목을 건너뛴다.
 
@@ -300,7 +326,14 @@ Claude Code에서는 deny rule에 더해 `PreToolUse` 훅이 명령을 파싱해
 
 ```text
 AGENTS.md                                 # 모든 에이전트 공통 진입점 (committed)
+.claude/skills/bootstrap/SKILL.md         # Claude Code 최초 설정
+.agents/skills/bootstrap/SKILL.md         # Codex 최초 설정
+.opencode/skills/bootstrap/SKILL.md       # OpenCode 최초 설정
 .agent/                                   # 벤더 중립 정본 (committed)
+  bootstrap/                              # 최초 설정 검증 후 진입점과 함께 삭제
+    SKILL.md                              # 공통 초기화 및 직접 삭제 지침
+    scripts/link-agents.sh                # Linux / macOS
+    scripts/link-agents.ps1               # Windows PowerShell
   skills/project-documentation/
     SKILL.md                              # 문서화 Rule 정본
     references/document-types.md          # 문서 9종별 판정 기준
@@ -325,8 +358,6 @@ AGENTS.md                                 # 모든 에이전트 공통 진입점
     setting-file-guard.mjs                # Claude Code 훅: setting 파일 수정 차단
     lib/common.mjs                        # guard 훅 공용 유틸리티
 script/
-  setup-agent-links.sh                    # Linux / macOS
-  setup-agent-links.ps1                   # Windows PowerShell
   generate-guardrails.sh                  # guardrail permission 파일 생성
 ```
 
