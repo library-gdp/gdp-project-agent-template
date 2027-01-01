@@ -1,37 +1,32 @@
 # 외부 서비스 로그를 Grafana Alloy로 보내기
 
-앱 서버에서 Grafana Alloy를 실행해 **한 서비스의 로그**를 공용 Loki로 보냅니다.
+앱 서버에서 **한 서비스의 로그**를 공용 Loki로 보내고 Grafana에서 확인하세요.
 앱이 파일에 로그를 쓰면 [파일 입력](#파일-로그)을, Docker가 표준 출력과 오류를 수집하면
-[Docker 입력](#docker-표준-출력과-표준-오류)을 선택하세요. 같은 로그에 두 입력을 쓰면 중복 수집됩니다.
-
-[loki-monitoring의 원문](https://github.com/library-gdp/loki-monitoring/blob/main/ALLOY.md)을 바탕으로 배포 환경마다 달라지는 값을 환경 변수로 분리했습니다.
-[중앙 서버](https://github.com/library-gdp/loki-monitoring/blob/main/compose.yaml)를 다시 배포할 필요는 없습니다.
-첫 로그가 도착하면 [공용 로그 모니터링 대시보드](https://github.com/library-gdp/loki-monitoring/blob/main/grafana/dashboards/shared-logs.json)에서 새 프로젝트와 서버를 선택할 수 있습니다.
+[Docker 입력](#docker-표준-출력과-표준-오류)을 선택하세요. 같은 로그에는 입력 하나만 사용하세요.
 
 ## 1. 전송과 조회에 필요한 정보
 
-| 실행 위치 | 용도 | 준비할 값 |
-|---|---|---|
-| 앱 서버 | Alloy가 HTTPS로 로그 전송 | 프록시의 전체 전송 주소, 수집 전용 Basic 인증 계정명과 비밀번호 파일 |
-| 조회자 PC | [SSH 터널](https://github.com/library-gdp/loki-monitoring/blob/main/README.md#ssh-터널로-grafana-접속)로 Grafana 접속 | 중앙 서버 SSH 접속 정보, Grafana 게시 포트, Grafana 조회 계정(Viewer) |
+관리자에게 Loki의 전체 HTTPS 전송 주소와 **로그를 보낼 때 필요한 인증 방식**을 확인하세요.
 
-중앙 관리자는 [외부 프록시](https://github.com/library-gdp/loki-monitoring/blob/main/README.md#외부-프록시-연결)에서 인증된
-`POST /loki/api/v1/push`만 Loki로 전달하고 Grafana와 Loki의 조회·관리 API 접근을 차단합니다.
-Grafana 관리자 비밀번호와 암호화 키는 중앙 서버에서만 관리합니다.
+| 전송 인증 | 준비할 항목 |
+|---|---|
+| 비활성화 | 허용된 전송 주소만 준비하세요. 수집 계정과 비밀번호 파일은 필요 없습니다. |
+| 활성화 — Basic 인증 | 전송 주소와 수집 전용 계정명, 비밀번호 파일을 준비하세요. Grafana 로그인 계정은 사용하지 마세요. |
+| 다른 방식 또는 모름 | 관리자에게 사용할 인증 방식과 필요한 설정을 확인하세요. 임의로 인증을 생략하지 마세요. |
 
-앱 서버에서 프록시 도메인의 DNS 조회, HTTPS 연결, 인증서 신뢰, 시스템 시각 동기화를 확인하세요.
-전송에는 SSH 터널이나 중앙 서버 내부의 Loki 주소가 필요 없습니다.
-이 가이드의 중앙 서버는 단일 테넌트이므로 `tenant_id`와 `X-Scope-OrgID`를 생략합니다.
+[Loki의 `auth_enabled`](https://grafana.com/docs/loki/latest/operations/authentication/) 값만 알고 있다면 전송 주소의 Basic 인증 여부를 따로 확인하세요.
+`false`이면 테넌트 ID를 생략하세요. `true`이면 Alloy에 [테넌트 ID](#테넌트-id를-직접-지정할-때)를 입력해야 하는지 관리자에게 물어보세요.
+예를 들어 [loki-monitoring의 외부 전송 주소](https://github.com/library-gdp/loki-monitoring/blob/main/ALLOY.md)에는 Basic 인증을 사용하고 테넌트 ID는 생략합니다.
+
+앱 서버에서 전송 주소의 DNS 조회, HTTPS 연결, 인증서 신뢰, 시스템 시각 동기화를 확인하세요.
+조회자 PC에는 [SSH 접속 정보](#내-pc에서-ssh-터널로-조회하기), Grafana 게시 포트와 조회 계정(Viewer)을 준비하세요.
 
 ## 2. 앱 서버 환경 변수와 비밀번호
 
-앱 서버에 Alloy 전용 디렉터리를 만들고 `.env`에 아래 **여섯 값을 모두** 채우세요.
-[중앙 서버의 환경 변수](https://github.com/library-gdp/loki-monitoring/blob/main/README.md#환경-변수와-비밀값)와
-[조회자 PC의 SSH 설정](#내-pc에서-ssh-터널로-조회하기)은 각각 해당 장비에서 관리합니다.
+앱 서버에 Alloy 전용 디렉터리를 만들고 `.env`에 아래 **공통 필수 값 다섯 개**를 채우세요.
 
 ```dotenv
 LOKI_PUSH_URL=
-PUSH_USER=
 LOG_ENVIRONMENT=
 LOG_PROJECT=
 LOG_SERVICE_NAME=
@@ -40,35 +35,44 @@ LOG_HOST=
 
 | 필수 변수 | 값 선택 기준 |
 |---|---|
-| `LOKI_PUSH_URL` | 프록시의 전체 HTTPS URL. 필요하면 포트를 포함하고 `/loki/api/v1/push`로 끝냅니다. 뒤에 슬래시나 쿼리를 붙이지 않습니다. |
-| `PUSH_USER` | 프록시에서 발급한 수집 전용 계정명 |
+| `LOKI_PUSH_URL` | 승인된 전체 HTTPS URL. 필요하면 포트를 포함하고 `/loki/api/v1/push`로 끝냅니다. 뒤에 슬래시나 쿼리를 붙이지 않습니다. |
 | `LOG_ENVIRONMENT` | `environment` 라벨. 앱이 배포된 환경 |
 | `LOG_PROJECT` | `project` 라벨. 조직 내 프로젝트 식별자 |
 | `LOG_SERVICE_NAME` | `service_name` 라벨. 프로젝트의 서비스 정의에 명시된 `name` |
 | `LOG_HOST` | `host` 라벨. 배포 설정에 정의된 서버별 고유 `host` 식별자. 컨테이너를 교체해도 유지합니다. |
+
+### 전송 인증에 맞춰 준비하기
+
+**인증 비활성화** — `PUSH_USER`, `PUSH_PASSWORD`, `PUSH_PASSWORD_FILE`을 모두 생략하세요. 비밀번호 파일을 만들지 마세요.
+
+**Basic 인증 활성화** — 다음 두 가지를 준비하세요.
+
+1. `.env`에 `PUSH_USER=`를 추가하고 수집 전용 계정명을 채우세요.
+2. 수집 비밀번호 한 줄을 앱 서버의 `./secrets/push-password`에 저장하세요. `secrets/`는 권한을 `700`으로, 파일은 `600`으로 두고 Alloy가 읽을 수 있는지 확인하세요.
+   이미 다른 경로에 파일이 있다면 `.env`에 `PUSH_PASSWORD_FILE=`을 추가하고 해당 경로를 지정하세요. `.env`에 `PUSH_PASSWORD`로 비밀번호를 넣지 마세요.
+
+비밀번호는 대화에 공유하지 마세요. `.env`, 비밀번호 파일과 로그는 Git 추적에서 제외하고 토큰과 개인정보는 로그에 남기기 전에 마스킹하세요.
+
+### 선택 변수
 
 기본값이 환경과 다른 항목만 같은 `.env`에 추가하세요.
 
 | 적용 대상 | 선택 변수 | 기본값 | 용도 |
 |---|---|---|---|
 | 공통 | `ALLOY_IMAGE` | `grafana/alloy:v1.23.0` | 레지스트리와 태그를 포함한 Alloy 이미지 |
-| 공통 | `PUSH_PASSWORD_FILE` | `./secrets/push-password` | 앱 서버에 있는 수집 비밀번호 파일 경로 |
+| Basic 인증 | `PUSH_PASSWORD_FILE` | `./secrets/push-password` | 앱 서버에 있는 수집 비밀번호 파일 경로 |
 | 파일 | `LOG_DIR` | `./logs` | 앱이 로그를 쓰는 호스트 디렉터리 |
 | 파일 | `LOG_FILE` | `app.log` | `LOG_DIR` 안의 파일명 |
 | 파일 | `LOG_TAIL_FROM_END` | `true` | 읽기 위치가 없을 때 파일 끝에서 시작합니다. 처음부터 읽으려면 `false`로 설정합니다. |
 | Docker | `DOCKER_PROJECT` | `LOG_PROJECT` 값 | 앱의 실제 Compose 프로젝트명 |
 | Docker | `DOCKER_SERVICE` | `LOG_SERVICE_NAME` 값 | 앱의 실제 Compose 서비스명 |
 | Docker | `DOCKER_SOCKET` | `/var/run/docker.sock` | 호스트의 Docker 소켓 경로 |
-| 사설 CA | `LOKI_CA_FILE` | 없음 | [사설 CA 설정](#공통-전송-설정)을 추가할 때 필요한 호스트 인증서 경로 |
-
-비밀 저장소에서 받은 한 줄짜리 수집 비밀번호는 **파일로만** 제공합니다.
-기본 경로를 쓴다면 `secrets/` 디렉터리의 권한은 `700`, 파일은 `600`으로 두고 Alloy가 읽을 수 있는지 확인하세요.
-배포 도구가 파일을 이미 제공한다면 `PUSH_PASSWORD_FILE`에 그 경로를 지정합니다.
-`.env`, 비밀번호 파일과 로그는 Git 추적에서 제외합니다. 공용 Grafana 조회자는 모든 프로젝트의 로그를 볼 수 있으므로 토큰과 개인정보는 기록 전에 마스킹하세요.
+| 사설 CA | `LOKI_CA_FILE` | 없음 | [사설 CA 설정](#사설-ca를-사용할-때)을 추가할 때 필요한 호스트 인증서 경로 |
 
 ## 3. Alloy 실행 환경
 
-아래 내용을 `.env`와 같은 디렉터리에 `compose.yaml`로 저장합니다.
+아래 내용을 `.env`와 같은 디렉터리에 `compose.yaml`로 저장하세요. **인증 비활성화**라면 계정이나 비밀번호 설정을 추가하지 마세요.
+**Basic 인증**을 사용한다면 [계정과 비밀번호 설정](#basic-인증을-사용할-때)을 추가하세요.
 기본 구성은 파일 입력입니다. Docker 입력을 선택했다면 [아래 절차](#docker-표준-출력과-표준-오류)에 따라 마운트 한 줄을 교체하세요.
 
 ```yaml
@@ -83,7 +87,6 @@ services:
       - /etc/alloy/config.alloy
     environment:
       LOKI_PUSH_URL: ${LOKI_PUSH_URL:?LOKI_PUSH_URL is required}
-      PUSH_USER: ${PUSH_USER:?PUSH_USER is required}
       LOG_ENVIRONMENT: ${LOG_ENVIRONMENT:?LOG_ENVIRONMENT is required}
       LOG_PROJECT: ${LOG_PROJECT:?LOG_PROJECT is required}
       LOG_SERVICE_NAME: ${LOG_SERVICE_NAME:?LOG_SERVICE_NAME is required}
@@ -92,37 +95,46 @@ services:
       LOG_TAIL_FROM_END: ${LOG_TAIL_FROM_END:-true}
       DOCKER_PROJECT: ${DOCKER_PROJECT:-${LOG_PROJECT}}
       DOCKER_SERVICE: ${DOCKER_SERVICE:-${LOG_SERVICE_NAME}}
-    secrets:
-      - push-password
     volumes:
       - ./config.alloy:/etc/alloy/config.alloy:ro
       - "${LOG_DIR:-./logs}:/var/log/app:ro"
       - alloy-data:/var/lib/alloy/data
 
-secrets:
-  push-password:
-    file: ${PUSH_PASSWORD_FILE:-./secrets/push-password}
-
 volumes:
   alloy-data:
 ```
 
-[Compose 변수 치환](https://docs.docker.com/reference/compose-file/interpolation/)에서 `:?`는 필수 값이 비면 실행을 중단하고 `:-`는 기본값을 적용합니다.
-Alloy는 `environment`로 전달된 값만 [`sys.env`](https://grafana.com/docs/alloy/latest/reference/stdlib/sys/)로 읽습니다.
-비밀번호는 [Compose secret](https://docs.docker.com/compose/how-tos/use-secrets/)으로 마운트합니다.
-`alloy-data`에 마지막으로 읽은 위치가 저장되므로 재배포할 때도 볼륨을 유지하세요.
+재배포할 때도 `alloy-data` 볼륨을 유지하세요.
+
+### Basic 인증을 사용할 때
+
+위 `compose.yaml`의 기존 `services.alloy.environment`에 `PUSH_USER`를 추가하세요.
+`services.alloy` 안과 파일 최상위에 각각 [`secrets`](https://docs.docker.com/compose/how-tos/use-secrets/)를 추가하세요.
+기존 `services`, `alloy`, `environment` 키를 중복해서 작성하지 마세요.
+
+```yaml
+services:
+  alloy:
+    environment:
+      PUSH_USER: ${PUSH_USER:?PUSH_USER is required}
+    secrets:
+      - push-password
+
+secrets:
+  push-password:
+    file: ${PUSH_PASSWORD_FILE:-./secrets/push-password}
+```
 
 ## 4. 로그 수집과 전송 설정
 
 `compose.yaml`과 같은 디렉터리에 `config.alloy`를 만들고 **입력 하나**와 [공통 전송 설정](#공통-전송-설정)을 차례로 넣습니다.
 이미 Alloy를 운영 중이면 기존 수집 대상과 `forward_to`를 먼저 확인하세요.
-기본값은 Compose에서 정하므로 선택한 입력이 읽는 변수의 `environment` 설정도 함께 옮깁니다.
+기존 구성에 추가할 때는 선택한 입력에 필요한 `environment` 설정도 함께 옮기세요.
 
 ### 파일 로그
 
-호스트의 `LOG_DIR`가 컨테이너의 `/var/log/app`에 연결됩니다.
-[`loki.source.file`](https://grafana.com/docs/alloy/latest/reference/components/loki/loki.source.file/)의
-`__path__`는 컨테이너 안의 절대 경로입니다. 일반 텍스트와 한 줄짜리 JSON을 줄바꿈 단위로 전송합니다.
+`LOG_DIR`에 로그 디렉터리, `LOG_FILE`에 파일명을 지정하고 각 로그가 줄바꿈으로 끝나는지 확인하세요.
+아래 [파일 입력](https://grafana.com/docs/alloy/latest/reference/components/loki/loki.source.file/)을 `config.alloy`에 넣으세요.
 
 ```alloy
 loki.source.file "app" {
@@ -178,16 +190,11 @@ loki.source.docker "app" {
 }
 ```
 
-[`discovery.docker`](https://grafana.com/docs/alloy/latest/reference/components/discovery/discovery.docker/)가 두 조건에 맞는 컨테이너를 찾고
-[`loki.source.docker`](https://grafana.com/docs/alloy/latest/reference/components/loki/loki.source.docker/)가 로그를 읽습니다.
 여러 서비스를 수집할 때는 서비스마다 컴포넌트 이름, 검색 조건과 `service_name`을 구분하고 같은 `loki.relabel.shared.receiver`로 전달하세요.
 
 ### 공통 전송 설정
 
-선택한 입력 뒤에 아래 두 블록을 추가합니다.
-[중앙 Loki 설정](https://github.com/library-gdp/loki-monitoring/blob/main/loki/loki.yaml)은 서비스명을 자동 추론하지 않으며 네 가지 인덱스 라벨만 허용합니다.
-[`loki.relabel`](https://grafana.com/docs/alloy/latest/reference/components/loki/loki.relabel/)의 `labelkeep`으로 `filename` 등 추가 라벨을 제거합니다.
-요청 ID와 작업 ID는 본문에 남기세요.
+선택한 입력 뒤에 다음 블록을 추가하세요. 네 라벨을 그대로 유지하고 요청 ID와 작업 ID는 로그 본문에 남기세요.
 
 ```alloy
 loki.relabel "shared" {
@@ -197,7 +204,23 @@ loki.relabel "shared" {
 	}
 	forward_to = [loki.write.shared.receiver]
 }
+```
 
+이어서 전송 인증에 맞는 [`loki.write`](https://grafana.com/docs/alloy/latest/reference/components/loki/loki.write/) 블록 **하나만** 추가하세요.
+
+**인증 비활성화**
+
+```alloy
+loki.write "shared" {
+	endpoint {
+		url = sys.env("LOKI_PUSH_URL")
+	}
+}
+```
+
+**Basic 인증 활성화**
+
+```alloy
 loki.write "shared" {
 	endpoint {
 		url = sys.env("LOKI_PUSH_URL")
@@ -210,10 +233,20 @@ loki.write "shared" {
 }
 ```
 
+### 테넌트 ID를 직접 지정할 때
+
+관리자가 Alloy에서 테넌트 ID를 보내도록 안내한 경우에만 다음 세 곳에 추가하세요.
+프록시가 대신 지정하거나 `auth_enabled: false`인 경우에는 이 단계를 건너뛰세요.
+
+1. `.env`에 `LOKI_TENANT_ID=`를 추가하고 발급받은 ID를 채우세요.
+2. `compose.yaml`의 `services.alloy.environment`에 `LOKI_TENANT_ID: ${LOKI_TENANT_ID:?LOKI_TENANT_ID is required}`를 추가하세요.
+3. 선택한 `loki.write`의 `endpoint`에서 `url` 다음 줄에 `tenant_id = sys.env("LOKI_TENANT_ID")`를 추가하세요.
+
+### 사설 CA를 사용할 때
+
 사설 CA가 필요한 경우에만 `LOKI_CA_FILE`을 설정하고 `compose.yaml`의 `services.alloy.volumes`에
 `- "${LOKI_CA_FILE:?LOKI_CA_FILE is required}:/etc/alloy/ca.crt:ro"`를 추가합니다.
-[`loki.write`](https://grafana.com/docs/alloy/latest/reference/components/loki/loki.write/)의 `endpoint` 안에
-`basic_auth`와 같은 깊이로 `tls_config { ca_file = "/etc/alloy/ca.crt" }`를 추가하세요.
+선택한 `loki.write`의 `endpoint` 안에 `tls_config { ca_file = "/etc/alloy/ca.crt" }`를 추가하세요.
 
 ## 5. 설정 검사와 실행
 
@@ -233,7 +266,6 @@ docker compose ps
 docker compose logs --tail=100 alloy
 ```
 
-[`alloy validate`](https://grafana.com/docs/alloy/latest/reference/cli/validate/)는 설정을 검사합니다.
 실제 수집 여부는 새 로그를 Grafana에서 찾아 확인하세요.
 
 ## 6. Grafana에서 수집 확인
@@ -241,8 +273,8 @@ docker compose logs --tail=100 alloy
 ### 앱 서버에서 테스트 로그 남기기
 
 **파일 입력**은 Alloy 로그에서 `start tailing file`과 대상 경로를 확인한 뒤 새 줄을 남깁니다.
-아래는 테스트 파일에 한 줄을 추가하는 예입니다. Compose의 `.env`는 셸에 자동으로 로드되지 않으므로
-`jq`로 Compose가 해석한 실제 경로를 읽습니다. 운영 환경에서는 앱에 테스트 요청을 보내 로그를 남기세요.
+테스트 환경에서는 아래 명령으로 한 줄을 추가하세요. `jq`가 필요합니다.
+운영 환경에서는 앱에 테스트 요청을 보내 로그를 남기세요.
 
 ```sh
 marker="alloy-check-$(date +%s)"
@@ -295,12 +327,9 @@ docker compose config --format json | jq -r --arg marker "${marker:?marker is re
 '
 ```
 
-조회 결과의 `detected_level`은 Loki가 감지한 [구조화 메타데이터](https://grafana.com/docs/loki/latest/get-started/labels/structured-metadata/)일 수 있습니다. 인덱스 라벨에 추가할 필요는 없습니다.
-
 ## 로그가 보이지 않을 때
 
 앱 원본 로그와 `docker compose logs --tail=100 alloy`를 같은 시각에 대조하세요.
-프록시의 `POST /loki/api/v1/push` 응답이 `204`이면 Loki가 전송을 수락한 것입니다.
 
 | 증상 | 확인할 항목 |
 |---|---|
@@ -308,16 +337,19 @@ docker compose config --format json | jq -r --arg marker "${marker:?marker is re
 | Docker 수집 대상이 없음 | 소켓 경로와 접근 권한, `DOCKER_PROJECT`와 `DOCKER_SERVICE`가 실제 Compose 이름과 일치하는지 확인합니다. |
 | 로그가 중복됨 | 같은 로그를 읽는 다른 입력이나 중복된 `forward_to`가 있는지, 읽기 위치 볼륨이 바뀌었는지 확인합니다. |
 | `x509` 또는 연결 실패 | DNS, 포트, 방화벽, 인증서 이름과 체인, CA 파일 마운트를 확인합니다. |
-| `401`, `403`, `404`, `405` | `LOKI_PUSH_URL`, 프록시의 POST 허용 규칙, `PUSH_USER`와 비밀번호 파일을 확인합니다. 전송 주소에 대한 브라우저의 GET 요청은 차단되는 것이 정상입니다. |
+| `401`과 `no org id` | 관리자에게 테넌트 ID를 누가 지정하는지 확인합니다. Alloy에서 지정해야 하면 [세 곳의 설정](#테넌트-id를-직접-지정할-때)을 확인합니다. |
+| `401`, `403` — 인증 비활성화 | `LOKI_PUSH_URL`과 앱 서버의 접근 권한을 확인하고, 해당 주소가 인증 없이 전송을 허용하는지 관리자에게 확인합니다. |
+| `401`, `403` — Basic 인증 | `PUSH_USER`, 비밀번호 파일의 경로와 권한, Compose의 두 `secrets` 설정과 `basic_auth`를 확인합니다. |
+| `404`, `405` | `LOKI_PUSH_URL`의 경로와 `POST` 허용 여부를 확인합니다. |
 | `400` | 네 라벨의 누락·빈 값, 추가 라벨, `loki.relabel` 경유 여부, 서버 시각을 확인합니다. |
 | `413`, `429` | 프록시의 요청 크기 제한과 Loki 수집량 제한을 확인합니다. |
-| `502` | 중앙 프록시와 Loki가 같은 Docker 네트워크에 있는지, 프록시에서 Loki 서비스명이 현재 컨테이너 IP로 해석되는지 확인합니다. |
+| `502` | 관리자에게 발생 시각과 응답 코드를 전달하고 전송 주소의 연결 상태를 확인해 달라고 요청합니다. |
 | Grafana 접속 실패 | PC의 SSH 터널과 `GRAFANA_LOCAL_PORT`를 확인하고 중앙 서버의 게시 포트가 `GRAFANA_REMOTE_PORT`와 일치하는지 확인합니다. |
 | `204` 이후 검색 결과가 없음 | 시간 범위를 넓히고 네 필터를 **All**로 바꾼 뒤 **본문 검색**을 비우고 새로고침합니다. |
 
-### 중앙 서버에서 외부 HTTPS 검증
+### 중앙 서버에서 Basic 인증으로 외부 HTTPS 검증
 
-중앙 관리자는 [loki-monitoring 저장소의 외부 HTTPS 검증 절차](https://github.com/library-gdp/loki-monitoring/blob/main/README.md#외부-https-검증)에 따라
+**인증 비활성화 시 이 검사는 건너뛰세요.** Basic 인증을 사용하는 중앙 관리자는 [loki-monitoring 저장소의 외부 HTTPS 검증 절차](https://github.com/library-gdp/loki-monitoring/blob/main/README.md#외부-https-검증)에 따라
 해당 저장소 루트에서 [검증 스크립트](https://github.com/library-gdp/loki-monitoring/blob/main/scripts/smoke-test.sh)를 실행할 수 있습니다.
 중앙 서버의 셸에서 `LOKI_PUSH_URL`과 `PUSH_USER`는 앱 서버와 같은 값으로 설정합니다.
 `PUSH_PASSWORD_FILE`은 **중앙 서버에 있는** 비밀번호 파일 경로입니다. 이 경로가 빠지면 스크립트가 외부 전송 검사를 건너뜁니다.

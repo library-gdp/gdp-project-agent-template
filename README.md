@@ -6,7 +6,8 @@
 에이전트 전용 파일을 두지 않고, 각 에이전트가 요구하는 경로는 setup 스크립트가 링크로 생성한다.
 
 앱 로그를 공용 Loki에 연결하려면 에이전트에게 “Docker 로그를 Grafana Alloy로 보내는 방법을 알려줘”라고 요청한다.
-[`alloy-setup-guide`](.agent/skills/alloy-setup-guide/SKILL.md)는 파일을 만들거나 명령을 실행하지 않고 대화로만 안내한다.
+[`alloy-setup-guide`](.agent/skills/alloy-setup-guide/SKILL.md)가 로그 전송 인증 여부와 입력 방식을 물으면 해당 환경에 맞게 답한다. 비밀번호는 보내지 않는다.
+스킬은 파일을 만들거나 명령을 실행하지 않고 사용자가 할 일만 대화로 안내한다.
 입력 방식별 설정 예시와 Grafana 조회 절차는 [Grafana Alloy 연동 가이드](.agent/skills/alloy-setup-guide/references/ALLOY.md)에서 확인할 수 있다.
 
 ## Setup
