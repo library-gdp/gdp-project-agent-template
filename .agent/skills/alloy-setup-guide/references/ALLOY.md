@@ -21,6 +21,34 @@
 앱 서버에서 전송 주소의 DNS 조회, HTTPS 연결, 인증서 신뢰, 시스템 시각 동기화를 확인하세요.
 조회자 PC에는 [SSH 접속 정보](#내-pc에서-ssh-터널로-조회하기), Grafana 게시 포트와 조회 계정(Viewer)을 준비하세요.
 
+### 그대로 쓸 부분과 바꿀 값
+
+앱 서버의 Alloy 전용 디렉터리에 대화에서 받은 코드 블록을 파일별로 복사해 저장하세요.
+한 서비스에 새로 설정한다면 **환경별 값은 `.env`에 채우고 완성된 `compose.yaml`과 `config.alloy`는 그대로 저장하세요.**
+
+- **`.env`** — 변수 이름을 유지하고 `=` 오른쪽에 실제 값을 넣으세요. 전송 주소는 관리자에게 확인하고 네 라벨 값은 [배포 환경과 서비스 정의](#2-앱-서버-환경-변수와-비밀번호)에 맞추세요.
+- **`compose.yaml`** — `${...}` 표현식, 실행 명령, 컨테이너 안의 경로와 `alloy-data` 볼륨을 유지하세요. 이미지나 호스트 경로가 다르면 [선택 변수](#선택-변수)를 조정하세요.
+- **`config.alloy`** — `app`과 `shared` 이름, `sys.env(...)` 표현식, `forward_to`, `labelkeep`과 네 라벨 이름은 그대로 두세요. 주소나 라벨 값을 이 파일에 직접 넣지 마세요.
+
+아래에서 해당하는 행만 확인하세요. 입력 방식이나 인증 방식이 바뀌면 에이전트에게 바뀐 조건에 맞춰 세 파일의 전체 내용을 다시 요청하세요.
+
+| 환경 | `.env`에 지정할 값 | `config.alloy`에서 확인하고 그대로 둘 부분 |
+|---|---|---|
+| 공통 | `LOKI_PUSH_URL`, `LOG_ENVIRONMENT`, `LOG_PROJECT`, `LOG_SERVICE_NAME`, `LOG_HOST` | `url = sys.env("LOKI_PUSH_URL")`과 라벨 이름 `environment`, `project`, `service_name`, `host` |
+| 파일 로그 | 기본값과 다르면 `LOG_DIR`, `LOG_FILE`, `LOG_TAIL_FROM_END` | `loki.source.file`의 `/var/log/app/`과 `sys.env("LOG_FILE")` |
+| Docker 로그 | 실제 Compose 이름이나 소켓 경로가 다르면 `DOCKER_PROJECT`, `DOCKER_SERVICE`, `DOCKER_SOCKET` | `discovery.docker`, `loki.source.docker`와 `unix:///var/run/docker.sock` |
+| 전송 인증 비활성화 | 계정과 비밀번호 설정 생략 | `basic_auth`가 없는 `loki.write` |
+| Basic 인증 | `PUSH_USER`와 필요할 때만 `PUSH_PASSWORD_FILE` | `basic_auth`의 `password_file = "/run/secrets/push-password"` |
+| 테넌트 ID 직접 지정 | 관리자가 발급한 `LOKI_TENANT_ID` | `tenant_id = sys.env("LOKI_TENANT_ID")` |
+| 사설 CA 사용 | 인증서의 호스트 경로 `LOKI_CA_FILE` | `tls_config`의 `/etc/alloy/ca.crt` |
+
+예를 들어 앱 서버의 로그 파일이 `/srv/orders/logs/api.log`라면 `.env`에 `LOG_DIR=/srv/orders/logs`와 `LOG_FILE=api.log`를 각각 한 줄씩 넣으세요.
+`config.alloy`의 `/var/log/app/`은 바꾸지 마세요.
+
+2~4절의 기본 예시는 **파일 로그와 전송 인증 비활성화**를 기준으로 합니다.
+대화에서 환경에 맞는 전체 내용을 받았다면 조건별 설정을 다시 추가할 필요가 없습니다.
+`.env`를 채우고 해당 환경에 필요한 [비밀번호 파일](#전송-인증에-맞춰-준비하기)과 인증서를 준비한 뒤 [설정 검사](#5-설정-검사와-실행)로 넘어가세요.
+
 ## 2. 앱 서버 환경 변수와 비밀번호
 
 앱 서버에 Alloy 전용 디렉터리를 만들고 `.env`에 아래 **공통 필수 값 다섯 개**를 채우세요.
@@ -127,14 +155,16 @@ secrets:
 
 ## 4. 로그 수집과 전송 설정
 
-`compose.yaml`과 같은 디렉터리에 `config.alloy`를 만들고 **입력 하나**와 [공통 전송 설정](#공통-전송-설정)을 차례로 넣습니다.
+`compose.yaml`과 같은 디렉터리에 `config.alloy`를 저장하세요. 같은 로그에는 **입력 하나**와 **전송 설정 하나**만 사용하세요.
+네 라벨을 유지하고 요청 ID와 작업 ID는 로그 본문에 남기세요.
 이미 Alloy를 운영 중이면 기존 수집 대상과 `forward_to`를 먼저 확인하세요.
 기존 구성에 추가할 때는 선택한 입력에 필요한 `environment` 설정도 함께 옮기세요.
 
 ### 파일 로그
 
-`LOG_DIR`에 로그 디렉터리, `LOG_FILE`에 파일명을 지정하고 각 로그가 줄바꿈으로 끝나는지 확인하세요.
-아래 [파일 입력](https://grafana.com/docs/alloy/latest/reference/components/loki/loki.source.file/)을 `config.alloy`에 넣으세요.
+아래는 [파일 입력](https://grafana.com/docs/alloy/latest/reference/components/loki/loki.source.file/)을 사용하고 전송 인증이 꺼져 있을 때의 **`config.alloy` 전체 내용**입니다.
+`LOG_DIR`와 `LOG_FILE`이 실제 경로와 일치하고 각 로그가 줄바꿈으로 끝나는지 확인하세요.
+Basic 인증을 사용하면 마지막 `loki.write`만 [인증용 설정](#basic-인증으로-전송할-때)으로 교체하세요.
 
 ```alloy
 loki.source.file "app" {
@@ -147,6 +177,20 @@ loki.source.file "app" {
 	}]
 	tail_from_end = sys.env("LOG_TAIL_FROM_END") != "false"
 	forward_to    = [loki.relabel.shared.receiver]
+}
+
+loki.relabel "shared" {
+	rule {
+		action = "labelkeep"
+		regex  = "environment|project|service_name|host"
+	}
+	forward_to = [loki.write.shared.receiver]
+}
+
+loki.write "shared" {
+	endpoint {
+		url = sys.env("LOKI_PUSH_URL")
+	}
 }
 ```
 
@@ -162,7 +206,7 @@ docker compose logs --tail=50 "${DOCKER_SERVICE:?DOCKER_SERVICE is required}"
 1. 실제 Compose 이름이 라벨과 다르면 Alloy용 `.env`의 `DOCKER_PROJECT`와 `DOCKER_SERVICE`로 검색 조건만 조정하세요. 대시보드에는 `LOG_PROJECT`와 `LOG_SERVICE_NAME`이 표시됩니다.
 2. Alloy의 `compose.yaml`에서 `/var/log/app`을 마운트하는 한 줄을 `- "${DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock:ro"`로 교체합니다.
    **`:ro`로 마운트해도 [Docker 데몬 제어 권한](https://docs.docker.com/engine/security/#docker-daemon-attack-surface)이 생깁니다.** 소켓 접근이 허용되지 않으면 파일 입력을 사용하세요.
-3. `config.alloy`의 입력 부분에 아래 두 블록을 넣습니다.
+3. 위 `config.alloy`에서 `loki.source.file` 블록을 아래 두 블록으로 교체하세요. `loki.relabel`과 선택한 인증 방식의 `loki.write`는 유지하세요.
 
 ```alloy
 discovery.docker "app" {
@@ -192,33 +236,10 @@ loki.source.docker "app" {
 
 여러 서비스를 수집할 때는 서비스마다 컴포넌트 이름, 검색 조건과 `service_name`을 구분하고 같은 `loki.relabel.shared.receiver`로 전달하세요.
 
-### 공통 전송 설정
+### Basic 인증으로 전송할 때
 
-선택한 입력 뒤에 다음 블록을 추가하세요. 네 라벨을 그대로 유지하고 요청 ID와 작업 ID는 로그 본문에 남기세요.
-
-```alloy
-loki.relabel "shared" {
-	rule {
-		action = "labelkeep"
-		regex  = "environment|project|service_name|host"
-	}
-	forward_to = [loki.write.shared.receiver]
-}
-```
-
-이어서 전송 인증에 맞는 [`loki.write`](https://grafana.com/docs/alloy/latest/reference/components/loki/loki.write/) 블록 **하나만** 추가하세요.
-
-**인증 비활성화**
-
-```alloy
-loki.write "shared" {
-	endpoint {
-		url = sys.env("LOKI_PUSH_URL")
-	}
-}
-```
-
-**Basic 인증 활성화**
+Basic 인증을 사용한다면 입력 방식에 관계없이 기존 [`loki.write`](https://grafana.com/docs/alloy/latest/reference/components/loki/loki.write/) 블록 전체를 아래 내용으로 교체하세요.
+인증이 꺼져 있으면 이 단계를 건너뛰세요.
 
 ```alloy
 loki.write "shared" {
