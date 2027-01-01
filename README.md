@@ -5,6 +5,12 @@
 `.agent/`와 `AGENTS.md`가 에이전트 관련 설정의 **source of truth**다. 리포지토리에는 특정
 에이전트 전용 파일을 두지 않고, 각 에이전트가 요구하는 경로는 setup 스크립트가 링크로 생성한다.
 
+앱 로그를 공용 Loki에 연결하려면 에이전트에게 “Docker 로그를 Grafana Alloy로 보내는 방법을 알려줘”라고 요청한다.
+[`alloy-setup-guide`](.agent/skills/alloy-setup-guide/SKILL.md)가 로그 전송 인증 여부와 입력 방식을 물으면 해당 환경에 맞게 답한다. 비밀번호는 보내지 않는다.
+대화에 나온 `.env`, `compose.yaml`, `config.alloy`의 내용을 파일별로 복사해 저장하고 [환경에 맞춰 바꿀 값](.agent/skills/alloy-setup-guide/references/ALLOY.md#그대로-쓸-부분과-바꿀-값)을 채운다.
+스킬은 대화로만 안내하며 파일을 만들거나 명령을 실행하지 않는다.
+입력 방식별 설정 예시와 Grafana 조회 절차는 [Grafana Alloy 연동 가이드](.agent/skills/alloy-setup-guide/references/ALLOY.md)에서 확인할 수 있다.
+
 ## Setup
 
 템플릿으로 새 프로젝트를 만들면 먼저 루트 [project.json](project.json)의 `name`을 해당 프로젝트 이름으로 바꾼다.
@@ -365,12 +371,12 @@ project.json                              # 프로젝트 이름의 정본 (name)
   skills/document-storage/
     SKILL.md                              # 일반 문서와 작업별 문서의 저장·조회
     references/docs-hunter.md             # 프로젝트 이름 확인 및 MCP 사용 절차
+  skills/alloy-setup-guide/
+    SKILL.md                              # Grafana Alloy 설정을 대화로 안내
+    references/ALLOY.md                   # 입력 방식별 설정 예시와 Grafana 수집 확인 절차
   skills/project-documentation/
     SKILL.md                              # 문서화 Rule 정본
     references/document-types.md          # 문서 9종별 판정 기준
-  skills/alloy-loki-integration/
-    SKILL.md                              # Grafana Alloy로 앱 로그를 공용 Loki에 연동·검증
-    assets/                               # Docker Compose와 파일·Docker 입력별 Alloy 설정
   skills/multi-agent-phase-workflow/SKILL.md # Phase별 병렬 구현·독립 검증·PR 생성
   skills/sdd-workflow/
     SKILL.md                              # SDD 워크플로우 진입점 (단계 스킬을 순서대로 호출)
