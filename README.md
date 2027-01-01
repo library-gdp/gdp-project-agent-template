@@ -214,6 +214,18 @@ local scope(`~/.claude.json`, 개인·현재 프로젝트)와 user scope(`~/.cla
 공유가 불가능하고, 링크는 각자 setup 스크립트로 만드는 local artifact다. `CLAUDE.md`도
 같은 이유로 제외하며, 공유되는 원본은 커밋되는 `AGENTS.md`다.
 
+## 멀티 에이전트 E2E 테스트
+
+[`multi-agent-e2e`](.agent/skills/multi-agent-e2e/SKILL.md)는 여러 사용자가 앱을 통해
+상호작용하는 상황을 검증한다. 테스트할 상황과 확인하고 싶은 결과를 알려 주면 된다.
+
+> `$multi-agent-e2e` 두 동료가 회의 시간을 합의하고 양쪽 일정에 같은 약속이 표시되는지 확인해 줘.
+> 한 명은 모바일 앱, 다른 한 명은 웹을 사용해 줘.
+
+각 에이전트는 독립된 세션에서 엔드 유저 한 명으로 행동하며, 자기 화면과 목표를 바탕으로 다음 행동을
+직접 결정한다. 메인 세션은 각자 실제로 본 결과를 대조한다. E2E 방법은 사용자 지정, 프로젝트의 E2E 스킬,
+플랫폼에 맞는 조작 수단 순으로 선택한다.
+
 ## Git guardrails
 
 에이전트가 다음을 하지 못하도록 각 에이전트의 **tool permission deny rule**로 막는다.
@@ -314,6 +326,7 @@ AGENTS.md                                 # 모든 에이전트 공통 진입점
     SKILL.md                              # 문서화 Rule 정본
     references/document-types.md          # 문서 9종별 판정 기준
   skills/multi-agent-phase-workflow/SKILL.md # Phase별 병렬 구현·독립 검증·PR 생성
+  skills/multi-agent-e2e/SKILL.md         # 독립된 엔드 유저 간 상호작용 검증
   skills/sdd-workflow/
     SKILL.md                              # SDD 워크플로우 진입점 (단계 스킬을 순서대로 호출)
     scripts/timeline.mjs                  # 단계별 수행 시간·토큰 사용량 기록/집계
