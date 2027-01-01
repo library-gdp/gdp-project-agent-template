@@ -13,7 +13,10 @@
 
 ## Setup
 
-클론 직후 한 번 실행한다. 어느 디렉터리에서 실행해도 동작한다.
+템플릿으로 새 프로젝트를 만들면 먼저 루트 [project.json](project.json)의 `name`을 해당 프로젝트 이름으로 바꾼다.
+문서 저장소에서 이 값을 그대로 사용하므로 등록된 이름과 대소문자까지 일치해야 한다.
+
+클론 직후 링크 설정 스크립트를 한 번 실행한다. 어느 디렉터리에서 실행해도 동작한다.
 
 **Linux / macOS**
 
@@ -154,12 +157,33 @@ MCP는 다른 리소스와 다르다. Claude Code의 project-scoped MCP 설정�
 정본은 **`.agent/mcp.json`** 단일 파일이고, Claude Code의 `.mcp.json` 형식을 그대로
 사용하므로 변환 없이 파일 단위로 링크한다. 서버를 추가할 때는 이 파일만 수정한다.
 
+템플릿에는 문서 검색·업로드와 렌더링 상태 조회를 위한 `docs-hunter`가 기본으로 등록되어 있다.
+setup에서 Claude Code를 선택한 뒤, Claude Code를 실행할 셸에서 `DOCS_HUNTER_MCP_URL`에
+`/mcp`를 포함한 서버 주소를 설정한다. 아래 예시의 주소는 실제 서버 주소로 바꾼다.
+
+**Linux / macOS**
+
+```bash
+export DOCS_HUNTER_MCP_URL="https://example.com/mcp"
+```
+
+**Windows PowerShell**
+
+```powershell
+$env:DOCS_HUNTER_MCP_URL = "https://example.com/mcp"
+```
+
+서버 주소에는 기본값이 없다. [환경변수](https://code.claude.com/docs/en/mcp#environment-variable-expansion-in-mcp-json)를
+설정하지 않으면 `claude mcp list`에 누락 경고가 표시되고 `docs-hunter`에 연결할 수 없다.
+
+기본 설정에 stdio 서버를 추가한 예시다.
+
 ```json
 {
   "mcpServers": {
-    "example-http": {
+    "docs-hunter": {
       "type": "http",
-      "url": "https://example.com/mcp"
+      "url": "${DOCS_HUNTER_MCP_URL}"
     },
     "example-stdio": {
       "type": "stdio",
@@ -171,15 +195,51 @@ MCP는 다른 리소스와 다르다. Claude Code의 project-scoped MCP 설정�
 }
 ```
 
-템플릿에는 서버가 없는 빈 상태(`{"mcpServers": {}}`)로 들어 있다. 유효한 JSON이므로
-링크는 항상 생성되며, 서버가 등록될 때까지 Claude Code에 아무 영향이 없다.
-
 `claude mcp add --scope project`로 서버를 추가하면 `.mcp.json`에 쓰는데, 그 경로가 링크라
 결과적으로 `.agent/mcp.json`에 기록된다. 의도된 동작이다. Windows에서 hard link로 연결된
 경우에는 아래 Windows 참고의 주의사항을 먼저 확인한다.
 
 local scope(`~/.claude.json`, 개인·현재 프로젝트)와 user scope(`~/.claude.json`, 개인·모든
 프로젝트)는 홈 디렉터리에 저장되므로 이 파일의 범위를 벗어난다.
+
+### 문서 저장소
+
+[document-storage](.agent/skills/document-storage/SKILL.md)는 프로젝트의 현재 상태를 설명하는 **일반 문서**와
+한 번의 실행을 기록하는 **작업별 문서**를 구분한다. 일반 문서는 Git 경로별로 버전을 관리하고 작업별 문서는 실행별로 묶는다.
+
+이 템플릿은 [docs-hunter 사용 지침](.agent/skills/document-storage/references/docs-hunter.md)에 따라
+[project.json](project.json)의 `name`으로 프로젝트를 확인한다. 일치하는 프로젝트가 없으면 다른 프로젝트에 저장하지 않는다.
+저장소를 사용하려면 에이전트에 `docs-hunter` MCP를 연결하고 대상 프로젝트의 조회·업로드 권한을 갖춰야 한다.
+Claude Code 외의 클라이언트는 [클라이언트 설정 안내](https://github.com/library-gdp/docs-hunter/blob/main/client-setup/SETUP.md)를 참고한다.
+
+### SDD 작업별 문서
+
+`sdd-workflow`는 단계별 산출물과 검증 절차를 정의하고 문서 저장과 조회는 `document-storage`에 맡긴다.
+
+- 한 워크플로우를 한 작업으로 묶는다. 작업명에는 `주문 취소 시 재고 복구`처럼 작업 내용만 적는다. 같은 이름의 새 실행은 별도 작업 ID로 구별한다.
+- 각 문서는 같은 작업 아래의 단계별 디렉터리에 저장한다. 테스트·리뷰·평가는 회차별 하위 디렉터리에 보관한다.
+- 최종 `07.report/REPORT.md`에 단계별 링크와 수행 기록이 담긴다. 중단된 작업은 기존 작업 ID로 이어 간다.
+
+```text
+주문 취소 시 재고 복구
+├── 00.explore/EXPLORE.md
+├── 01.plan/
+│   ├── ACCEPTANCE_CRITERIA.md
+│   ├── ACCEPTANCE_TEST_PLAN.md
+│   └── PLAN.md
+├── 02.architecture/
+│   ├── SOFTWARE_ARCHITECTURE.md
+│   ├── DATA_ARCHITECTURE.md
+│   └── FLOW_CHART.md
+├── 04.test/iteration-1/TEST_REPORT.md
+├── 05.review/iteration-1/REVIEW.md
+├── 06.verification_gate/iteration-1/EVALUATION.md
+└── 07.report/REPORT.md
+```
+
+구현 단계(`03.implementation`)의 산출물은 코드다. 별도 문서 없이 해당 회차의 테스트 보고서에 구현 수행 기록을 포함한다.
+
+[SDD 워크플로우와 문서 목록](.agent/skills/sdd-workflow/SKILL.md)에서 단계별 절차를 확인할 수 있다.
 
 ### 안전 동작
 
@@ -306,7 +366,11 @@ Claude Code에서는 deny rule에 더해 `PreToolUse` 훅이 명령을 파싱해
 
 ```text
 AGENTS.md                                 # 모든 에이전트 공통 진입점 (committed)
+project.json                              # 프로젝트 이름의 정본 (name)
 .agent/                                   # 벤더 중립 정본 (committed)
+  skills/document-storage/
+    SKILL.md                              # 일반 문서와 작업별 문서의 저장·조회
+    references/docs-hunter.md             # 프로젝트 이름 확인 및 MCP 사용 절차
   skills/alloy-setup-guide/
     SKILL.md                              # Grafana Alloy 설정을 대화로 안내
     references/ALLOY.md                   # 입력 방식별 설정 예시와 Grafana 수집 확인 절차
@@ -316,11 +380,11 @@ AGENTS.md                                 # 모든 에이전트 공통 진입점
   skills/multi-agent-phase-workflow/SKILL.md # Phase별 병렬 구현·독립 검증·PR 생성
   skills/sdd-workflow/
     SKILL.md                              # SDD 워크플로우 진입점 (단계 스킬을 순서대로 호출)
-    scripts/timeline.mjs                  # 단계별 수행 시간·토큰 사용량 기록/집계
+    scripts/timeline.mjs                  # 단계별 시간·토큰 측정과 문서의 수행 기록 집계
   skills/sdd-<stage>/SKILL.md             # SDD 단계 스킬 8종 (explore ~ report)
   skills/conventional-commit/SKILL.md     # Conventional Commits 커밋 (sdd-report가 호출)
   commands/doc-sync.md                    # /doc-sync
-  mcp.json                                # MCP 설정 정본 (빈 상태로 포함)
+  mcp.json                                # MCP 설정 정본 (docs-hunter 기본 등록)
   guardrails/
     protected-branches                    # 보호 브랜치 목록 정본
     claude-settings.json                  # 생성됨: Claude Code permission

@@ -1,64 +1,53 @@
 ---
 name: sdd-review
-description: SDD 워크플로우의 6단계(Review). 모든 인수 조건이 충족되었는지, 모든 인수 테스트가 통과했는지, 작업이 워크플로우 규칙에 맞게 수행되었는지 코드·산출물·테스트 결과를 대조해 검토하고 runs/<작업 디렉토리>/05.review/REVIEW.md에 iteration별로 기록한다. sdd-workflow가 호출하거나, 사용자가 SDD 리뷰 단계만 따로 요청할 때 사용한다.
+description: SDD 여섯 번째 단계로 인수 조건과 테스트 증거, 코드 변경 및 규칙 준수 여부를 대조하고 REVIEW.md에 기록한다. sdd-workflow가 호출하거나 사용자가 SDD 리뷰만 요청할 때 사용한다.
 ---
 
 # 6. Review
 
 작업 결과를 세 관점에서 검토하라: 인수 조건 충족, 인수 테스트 통과, 규칙 준수. 이 단계에서는 코드를 고치지 않는다. 문제를 찾아 기록하는 것이 목적이다.
 
-공통 규칙은 `sdd-workflow` 스킬을 따른다.
+[sdd-workflow](../sdd-workflow/SKILL.md)의 단계별 경로와 공통 규칙을 따른다. 작업별 문서는 [document-storage](../document-storage/SKILL.md)를 통해 같은 작업에서 읽고 저장한다.
 
 ## 입력
 
 - 현재 iteration 번호 N (1~3)
-- `$TASK_DIR` 아래 Explore~Test 산출물 전체
+- 이번 작업의 Explore부터 Test까지 문서와 버전별 고정 링크
 - 기준 커밋(`EXPLORE.md`에 기록) 이후의 코드 변경
 
 ## 리뷰어 독립성
 
-구현한 맥락을 가진 채 스스로 리뷰하면 놓치는 문제가 생긴다. 가능하면 독립된 서브에이전트(Claude Code라면 Agent 도구의 general-purpose 에이전트)를 띄워 리뷰를 맡겨라. 서브에이전트에게는 `$TASK_DIR` 경로, iteration 번호, 이 스킬(`.agent/skills/sdd-review/SKILL.md`)의 절차를 따르라는 지시만 주고, 구현 과정의 설명이나 변명은 전달하지 마라. 서브에이전트를 쓸 수 없으면 직접 수행하되, 산출물과 diff만 근거로 판단하라.
+가능하면 독립된 서브에이전트에게 검토를 맡겨라. 프로젝트와 작업 식별자, N, 이 스킬의 검토 절차를 전달하고 구현 과정의 설명은 전달하지 않는다. 입력 문서를 직접 조회할 수 없는 리뷰어에게는 원문과 버전 정보를 제공한다. 리뷰어는 검토 결과만 반환하며, 주 에이전트가 수행 기록과 리뷰 문서를 한 번만 저장한다. 직접 검토할 때도 산출물과 diff만 근거로 판단한다.
 
 ## 절차
 
-1. `$TASK_DIR/05.review/`를 만들고 타임라인을 기록하라.
-   ```bash
-   node .agent/skills/sdd-workflow/scripts/timeline.mjs mark "$TASK_DIR" review <N> start
-   ```
+1. `review` 단계의 시작 시각을 기록하라.
 2. 검토 대상을 모아라.
    - `EXPLORE.md`의 기준 커밋을 `<base>`로 두고, `git diff <base>`와 `git status --short`(추적되지 않은 새 파일 포함)로 코드 변경 전체를 확인하라.
-   - 이번 작업 디렉토리 밖의 `runs/` 기록이 변경되지 않았는지 확인하라. `runs/`는 Git에서 제외되므로 diff 대신 수정 시각으로 본다. 다음 명령의 출력이 비어 있어야 한다(타임라인 첫 기록 이후 수정된 다른 작업의 파일).
-     ```bash
-     find runs -path "$TASK_DIR" -prune -o -type f -newermt "$(head -n 1 "$TASK_DIR/.timeline.tsv" | cut -f 1 | sed 's/\.[0-9]*Z$/Z/')" -print
-     ```
-   - `ACCEPTANCE_CRITERIA.md`, `ACCEPTANCE_TEST_PLAN.md`, `PLAN.md`, Architecture 문서, `TEST_REPORT.md`의 `## Iteration N` 섹션을 읽어라.
+   - `document-storage`에서 조회한 작업별 문서 목록과 각 단계의 고정 링크를 대조하라. 계획 문서 3종, 최신 설계 문서 3종, 이번 반복의 `TEST_REPORT.md` 원문을 읽어라.
 3. **인수 조건 충족 검토**: AC마다 코드와 테스트 증거를 대조해 **충족 / 미충족 / 판단 불가**를 판정하라. 테스트가 통과했더라도 테스트가 AC를 제대로 검증하지 못했으면 그 점을 지적하라.
 4. **인수 테스트 검토**
    - 계획된 AT가 모두 수행되었는지, 판정마다 증거가 있는지, 증거가 판정을 뒷받침하는지 확인하라.
    - 실패·차단 케이스가 있으면 원인을 코드 수준에서 추정해 적어라.
 5. **규칙 준수 검토** — 아래 체크리스트를 하나씩 확인하라.
-   - [ ] `ACCEPTANCE_CRITERIA.md`가 Plan 이후 수정되지 않았다: `sha256sum -c "$TASK_DIR/01.plan/.acceptance_criteria.sha256"`
+   - [ ] `ACCEPTANCE_CRITERIA.md`는 한 건이고 문서 ID와 버전 ID가 `PLAN.md`에 고정한 값과 일치한다.
    - [ ] 인수 조건 밖의 기능·설정·추상화가 구현되지 않았다.
    - [ ] `PLAN.md`의 단위 작업이 모두 수행되었다 (iteration 2 이상이면 직전 피드백이 모두 반영되었다).
    - [ ] 구현이 Architecture 문서와 일치하고, 달라진 부분은 문서와 "변경 이력"에 반영되었다.
    - [ ] 단위 테스트·통합 테스트가 새로 작성되거나 수행되지 않았다.
-   - [ ] `docs/` 아래 중앙 문서가 수정되지 않았다.
-   - [ ] 이번 작업 디렉토리 밖의 `runs/` 기록이 수정되지 않았다.
+   - [ ] 프로젝트 일반 문서가 수정되지 않았다.
+   - [ ] 모든 단계의 산출물이 이번 작업에 속한다.
    - [ ] `AGENTS.md`의 제약(배포 경로, 런타임 등)을 지켰다.
-   - [ ] 단계별 산출물이 정해진 디렉토리와 파일 이름으로 존재한다. 작업 디렉토리 이름이 `<YYYYMMDD>_<HHMM>_<작업이름>` 형식이고 80자 이하다.
-   - [ ] UI가 없으면 `04.test/evidence/`가 없고, UI가 있으면 스크린샷이 있다.
-   - [ ] 타임라인에 끝난 단계마다 start·end 기록이 있다.
+   - [ ] Test까지 필요한 문서의 경로와 이름이 단계별 문서 표와 일치하고 각 반복의 결과를 구별할 수 있다.
+   - [ ] UI 테스트 증거에 캡처 검토 결과가 있다. UI가 없다면 명령 출력 등 판정 근거가 있다.
+   - [ ] 완료 단계의 수행 기록이 있으며 복구하지 못한 측정값은 명시되어 있다.
 6. **코드 품질 검토**: 변경된 코드에서 정확성 버그, 오류 처리 누락, 보안 문제, 주변 코드와 어긋나는 구조를 찾아라. 인수 조건과 무관한 취향 수준의 지적은 "참고"로만 남겨라.
 7. 발견 사항마다 심각도를 매겨라.
    - **차단**: 인수 조건 미충족, 테스트 실패, 규칙 위반, 정확성 버그. 다음 iteration에서 반드시 고쳐야 한다.
    - **권고**: 인수 조건은 충족하지만 고치는 것이 좋은 문제.
    - **참고**: 기록만 해 둘 사항.
-8. `$TASK_DIR/05.review/REVIEW.md`에 `## Iteration N` 섹션을 추가하라. 파일이 없으면 템플릿의 머리말부터 만든다. 이전 iteration 섹션은 수정하지 마라.
-9. 타임라인을 기록하라.
-   ```bash
-   node .agent/skills/sdd-workflow/scripts/timeline.mjs mark "$TASK_DIR" review <N> end
-   ```
-10. 사용자에게 AC 충족 개수, 차단·권고 발견 사항 개수와 핵심 내용을 보고하라.
+8. `05.review/iteration-N/REVIEW.md`에 아래 템플릿으로 이번 N의 결과와 `TEST_REPORT.md` 링크를 작성하고 `review` 수행 기록을 붙여 저장하라.
+9. 사용자에게 문서 링크, AC 충족 개수, 차단·권고 발견 사항 개수와 핵심 내용을 보고하라.
 
 ## REVIEW.md 템플릿
 
@@ -68,6 +57,7 @@ description: SDD 워크플로우의 6단계(Review). 모든 인수 조건이 충
 ## Iteration N
 
 - 수행: <YYYY-MM-DD HH:MM>
+- [검토한 테스트 결과](<테스트 url>)
 - 리뷰어: <독립 서브에이전트 / 직접 수행>
 - 검토 범위: `<base>..작업 트리`, 변경 파일 <n>개
 
@@ -84,7 +74,7 @@ description: SDD 워크플로우의 6단계(Review). 모든 인수 조건이 충
 ### 3. 규칙 준수
 | 항목 | 결과 | 비고 |
 |---|---|---|
-| 인수 조건 문서 불변 | 준수 | sha256 일치 |
+| 인수 조건 문서 불변 | 준수 | 확정한 문서 ID와 버전 ID 일치 |
 
 ### 4. 발견 사항
 | ID | 심각도 | 위치 | 내용 | 관련 AC |
