@@ -4,8 +4,7 @@
 앱이 파일에 로그를 쓰면 [파일 입력](#파일-로그)을, Docker가 표준 출력과 오류를 수집하면
 [Docker 입력](#docker-표준-출력과-표준-오류)을 선택하세요. 같은 로그에 두 입력을 쓰면 중복 수집됩니다.
 
-[loki-monitoring의 원문](https://github.com/library-gdp/loki-monitoring/blob/main/ALLOY.md)을
-[이 저장소의 설정 파일](../.agent/skills/alloy-loki-integration/assets)에 맞춰 정리했습니다.
+[loki-monitoring의 원문](https://github.com/library-gdp/loki-monitoring/blob/main/ALLOY.md)을 바탕으로 배포 환경마다 달라지는 값을 환경 변수로 분리했습니다.
 [중앙 서버](https://github.com/library-gdp/loki-monitoring/blob/main/compose.yaml)를 다시 배포할 필요는 없습니다.
 첫 로그가 도착하면 [공용 로그 모니터링 대시보드](https://github.com/library-gdp/loki-monitoring/blob/main/grafana/dashboards/shared-logs.json)에서 새 프로젝트와 서버를 선택할 수 있습니다.
 
@@ -69,7 +68,7 @@ LOG_HOST=
 
 ## 3. Alloy 실행 환경
 
-`.env` 옆에 [compose.yaml](../.agent/skills/alloy-loki-integration/assets/compose.yaml)을 저장합니다.
+아래 내용을 `.env`와 같은 디렉터리에 `compose.yaml`로 저장합니다.
 기본 구성은 파일 입력입니다. Docker 입력을 선택했다면 [아래 절차](#docker-표준-출력과-표준-오류)에 따라 마운트 한 줄을 교체하세요.
 
 ```yaml
@@ -115,13 +114,12 @@ Alloy는 `environment`로 전달된 값만 [`sys.env`](https://grafana.com/docs/
 
 ## 4. 로그 수집과 전송 설정
 
-`config.alloy`에 선택한 **입력 하나**와 [공통 전송 설정](#공통-전송-설정)을 차례로 넣습니다.
+`compose.yaml`과 같은 디렉터리에 `config.alloy`를 만들고 **입력 하나**와 [공통 전송 설정](#공통-전송-설정)을 차례로 넣습니다.
 이미 Alloy를 운영 중이면 기존 수집 대상과 `forward_to`를 먼저 확인하세요.
 기본값은 Compose에서 정하므로 선택한 입력이 읽는 변수의 `environment` 설정도 함께 옮깁니다.
 
 ### 파일 로그
 
-[파일 입력 설정](../.agent/skills/alloy-loki-integration/assets/file.alloy)을 사용합니다.
 호스트의 `LOG_DIR`가 컨테이너의 `/var/log/app`에 연결됩니다.
 [`loki.source.file`](https://grafana.com/docs/alloy/latest/reference/components/loki/loki.source.file/)의
 `__path__`는 컨테이너 안의 절대 경로입니다. 일반 텍스트와 한 줄짜리 JSON을 줄바꿈 단위로 전송합니다.
@@ -152,7 +150,7 @@ docker compose logs --tail=50 "${DOCKER_SERVICE:?DOCKER_SERVICE is required}"
 1. 실제 Compose 이름이 라벨과 다르면 Alloy용 `.env`의 `DOCKER_PROJECT`와 `DOCKER_SERVICE`로 검색 조건만 조정하세요. 대시보드에는 `LOG_PROJECT`와 `LOG_SERVICE_NAME`이 표시됩니다.
 2. Alloy의 `compose.yaml`에서 `/var/log/app`을 마운트하는 한 줄을 `- "${DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock:ro"`로 교체합니다.
    **`:ro`로 마운트해도 [Docker 데몬 제어 권한](https://docs.docker.com/engine/security/#docker-daemon-attack-surface)이 생깁니다.** 소켓 접근이 허용되지 않으면 파일 입력을 사용하세요.
-3. `config.alloy`의 입력 부분에 아래 [Docker 입력 설정](../.agent/skills/alloy-loki-integration/assets/docker.alloy)을 넣습니다.
+3. `config.alloy`의 입력 부분에 아래 두 블록을 넣습니다.
 
 ```alloy
 discovery.docker "app" {
@@ -186,7 +184,7 @@ loki.source.docker "app" {
 
 ### 공통 전송 설정
 
-선택한 입력 뒤에 [shared.alloy](../.agent/skills/alloy-loki-integration/assets/shared.alloy)를 붙입니다.
+선택한 입력 뒤에 아래 두 블록을 추가합니다.
 [중앙 Loki 설정](https://github.com/library-gdp/loki-monitoring/blob/main/loki/loki.yaml)은 서비스명을 자동 추론하지 않으며 네 가지 인덱스 라벨만 허용합니다.
 [`loki.relabel`](https://grafana.com/docs/alloy/latest/reference/components/loki/loki.relabel/)의 `labelkeep`으로 `filename` 등 추가 라벨을 제거합니다.
 요청 ID와 작업 ID는 본문에 남기세요.
