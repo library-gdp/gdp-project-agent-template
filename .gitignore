@@ -1,4 +1,23 @@
 # Written by Claude Code itself; personal to each developer.
 .claude/settings.local.json
 
+# Local links created by bootstrap. List new link targets in .worktreeinclude.
+/.claude/skills
+!/.claude/skills/
+/.claude/skills/*
+!/.claude/skills/bootstrap/
+/.agents/skills
+!/.agents/skills/
+/.agents/skills/*
+!/.agents/skills/bootstrap/
+/.claude/rules
+/.claude/agents
+/.claude/commands
+/.opencode/commands
+/.mcp.json
+/CLAUDE.md
+/.claude/settings.json
+/opencode.json
+/.codex/rules/guardrails.rules
+
 .idea

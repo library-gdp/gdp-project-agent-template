@@ -11,7 +11,7 @@
 # up, and any number of them can be selected. Without a console, or with
 # -Agents / -All, the checklist is skipped.
 #
-# Usage: .\script\setup-agent-links.ps1 [-Agents <list> | -All]
+# Usage: .\.agent\bootstrap\scripts\link-agents.ps1 [-Agents <list> | -All]
 #        (runnable from any working directory; see -Help)
 
 [CmdletBinding()]
@@ -77,7 +77,7 @@ $FileLinks = @(
 )
 
 $Usage = @'
-Usage: .\script\setup-agent-links.ps1 [-Agents <list> | -All]
+Usage: .\.agent\bootstrap\scripts\link-agents.ps1 [-Agents <list> | -All]
 
 Link the agent resources in .agent/ into the paths each coding agent reads.
 
@@ -97,14 +97,14 @@ Parameters:
   -Help           Show this help
 
 Example:
-  .\script\setup-agent-links.ps1 -Agents claude,codex
+  .\.agent\bootstrap\scripts\link-agents.ps1 -Agents claude,codex
 '@
 
 # ---------------------------------------------------------------------------
 # Project root, derived from this file's own location
 # ---------------------------------------------------------------------------
 
-$projectRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).ProviderPath
+$projectRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../..')).ProviderPath
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -186,6 +186,21 @@ function Set-DirectoryLink {
 
     $action = 'OK'
     $item = Get-ExistingItem $target
+    # Preserve the bootstrap entry point and local skills in real directories.
+    if ($SourceRelative -eq '.agent/skills' -and $item -and $item.PSIsContainer -and
+        -not ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint)) {
+        $skills = @(Get-ChildItem -LiteralPath $source -Directory | Where-Object {
+            Test-Path -LiteralPath (Join-Path $_.FullName 'SKILL.md') -PathType Leaf
+        })
+        if ($skills.Count -eq 0) {
+            Write-Failure $Name "no skills found in $SourceRelative"
+        }
+        foreach ($skill in $skills) {
+            Set-DirectoryLink $Name "$SourceRelative/$($skill.Name)" "$TargetRelative/$($skill.Name)"
+        }
+        return
+    }
+
     if ($item) {
         if ($item.LinkType -in @('Junction', 'SymbolicLink')) {
             $current = Get-LinkTarget $item
@@ -202,9 +217,9 @@ function Set-DirectoryLink {
         }
     }
 
-    # Junctions need no elevation and no Developer Mode, unlike directory
-    # symbolic links, so they are the default for directories.
-    New-Item -ItemType Junction -Path $target -Value $source | Out-Null
+    # Windows junctions need no elevation or Developer Mode. Unix has symlinks.
+    $linkType = if ([Environment]::OSVersion.Platform -eq [PlatformID]::Unix) { 'SymbolicLink' } else { 'Junction' }
+    New-Item -ItemType $linkType -Path $target -Value $source | Out-Null
     Write-Status $action $Name "$TargetRelative -> $SourceRelative"
 }
 
