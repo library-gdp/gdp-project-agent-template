@@ -5,7 +5,9 @@
 `.agent/`와 `AGENTS.md`가 에이전트 관련 설정의 **source of truth**다. 리포지토리에는 특정
 에이전트 전용 파일을 두지 않고, 각 에이전트가 요구하는 경로는 setup 스크립트가 링크로 생성한다.
 
-앱 로그를 공용 Loki에 연결하려면 [Grafana Alloy 연동 가이드](docs/ALLOY.md)에서 입력 방식별 설정과 Grafana 조회 절차를 확인한다.
+앱 로그를 공용 Loki에 연결하려면 에이전트에게 “Docker 로그를 Grafana Alloy로 보내는 방법을 알려줘”라고 요청한다.
+[`alloy-setup-guide`](.agent/skills/alloy-setup-guide/SKILL.md)는 파일을 만들거나 명령을 실행하지 않고 대화로만 안내한다.
+입력 방식별 설정 예시와 Grafana 조회 절차는 [Grafana Alloy 연동 가이드](.agent/skills/alloy-setup-guide/references/ALLOY.md)에서 확인할 수 있다.
 
 ## Setup
 
@@ -302,8 +304,10 @@ Claude Code에서는 deny rule에 더해 `PreToolUse` 훅이 명령을 파싱해
 
 ```text
 AGENTS.md                                 # 모든 에이전트 공통 진입점 (committed)
-docs/ALLOY.md                             # 앱 서버의 Grafana Alloy 설정과 로그 수집 확인
 .agent/                                   # 벤더 중립 정본 (committed)
+  skills/alloy-setup-guide/
+    SKILL.md                              # Grafana Alloy 설정을 대화로 안내
+    references/ALLOY.md                   # 입력 방식별 설정 예시와 Grafana 수집 확인 절차
   skills/project-documentation/
     SKILL.md                              # 문서화 Rule 정본
     references/document-types.md          # 문서 9종별 판정 기준
